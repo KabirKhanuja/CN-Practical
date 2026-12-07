@@ -1,0 +1,6 @@
+*.class
+.DS_Store
+*.pcap
+*.pcapng
+*.docx
+received_*
