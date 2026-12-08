@@ -1,5 +1,7 @@
 # Experiment 16: DNS Lookup
 
+[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation)
+
 **Contents**
 1. Aim
 2. How to perform the practical
@@ -558,3 +560,41 @@ Only three methods to remember: `getAllByName`, `getHostAddress`, `getCanonicalH
 16. **What is a zone transfer?** A zone transfer is **copying all the records of a domain from the main DNS server to a backup DNS server**. It is called AXFR and it **uses TCP**, because the data is large.
 17. **What is DNS over HTTPS?** It means **DNS questions are sent encrypted inside normal HTTPS traffic on port 443**, so nobody on the network can read or fake them. Because they are encrypted, **Wireshark's `dns` filter cannot show them**.
 18. **Where is the DNS server address configured?** Usually it is **given automatically by DHCP**, mostly pointing to the router. You can see it with **`ipconfig /all` on Windows** (the "DNS Servers" line), or `scutil --dns` on Mac.
+
+## C++ implementation
+
+Use [`DNSLookup.cpp`](DNSLookup.cpp). This program uses [Socket.h](../../1-socket-programs/Socket.h) for Winsock startup and the platform resolver headers.
+
+Open a terminal in this experiment folder. The examples use C++17.
+
+### Compile
+
+**Windows (MinGW-w64 g++)**
+
+```powershell
+g++ -std=c++17 DNSLookup.cpp -o DNSLookup.exe -lws2_32
+```
+
+**Linux (g++)**
+
+```bash
+g++ -std=c++17 DNSLookup.cpp -o DNSLookup.out
+```
+
+### Run
+
+| Program | Windows | Linux |
+|---|---|---|
+| DNSLookup | `.\DNSLookup.exe` | `./DNSLookup.out` |
+
+Try 1 and `localhost`, then 2 and `127.0.0.1`. Use the same host names and IP addresses as in the Java practical for the DNS and Wireshark steps. Answers and address order depend on the system resolver and available records.
+
+### Walkthrough
+
+`getaddrinfo` returns addresses for the host. The program walks its linked list, then frees it with `freeaddrinfo`. `getnameinfo` with `NI_NAMEREQD` requires a hostname result to succeed.
+
+### C++ viva questions
+
+**Why use `AF_UNSPEC` with `getaddrinfo`?**
+
+It allows both IPv4 and IPv6 results.

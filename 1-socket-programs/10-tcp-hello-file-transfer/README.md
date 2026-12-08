@@ -1,5 +1,7 @@
 # Experiment 10: TCP Say Hello to each other + File transfer
 
+[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation)
+
 **Contents**
 1. Aim
 2. How to perform the practical
@@ -485,3 +487,44 @@ every packet on the interface, so it is the right tool.
 16. **What is the role of `accept()` returning a new Socket?** **The new socket is only for talking to this one client**, while the `ServerSocket` stays free to listen for more clients.
 17. **Why is it called peer to peer if there is a server?** Because **both machines are equal: both send and both receive**. "Server" only means the side that starts first and waits.
 18. **Why Wireshark and not Fiddler?** **Fiddler only captures web (HTTP/HTTPS) traffic.** Ours is plain TCP on port 5010, so Wireshark, which captures every packet, is the right tool.
+
+## C++ implementation
+
+Use [`Server.cpp`](Server.cpp) and [`Client.cpp`](Client.cpp). Keep the shared [Socket.h](../Socket.h) in the parent folder. See [C++ socket basics](../00-socket-basics/README.md#c-implementation) for `bind`, `listen`, `accept` and `connect`.
+
+Open a terminal in this experiment folder. The examples use C++17.
+
+### Compile
+
+**Windows (MinGW-w64 g++)**
+
+```powershell
+g++ -std=c++17 Server.cpp -o Server.exe -lws2_32
+g++ -std=c++17 Client.cpp -o Client.exe -lws2_32
+```
+
+**Linux (g++)**
+
+```bash
+g++ -std=c++17 Server.cpp -o Server.out
+g++ -std=c++17 Client.cpp -o Client.out
+```
+
+### Run
+
+| Program | Windows | Linux |
+|---|---|---|
+| Terminal 1 (start first) | `.\Server.exe` | `./Server.out` |
+| Terminal 2 | `.\Client.exe` | `./Client.out` |
+
+Put a UTF-8 text file in this folder. Start the server, run the client, and enter the file path. Check the two hello messages, the file acknowledgement and the server's `received_` copy.
+
+### Walkthrough
+
+The client uses `ifstream` in binary mode to preserve the text file's line endings. The server uses `ofstream` to save it. The name and contents are separate `writeUTF` messages, each limited to 65,535 modified UTF-8 bytes.
+
+### C++ viva questions
+
+**Why does the server read two messages for the file?**
+
+The first message contains the name and the second contains the full text.

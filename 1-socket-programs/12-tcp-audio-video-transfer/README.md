@@ -1,5 +1,7 @@
 # Experiment 12: TCP Audio file transfer + Video file transfer
 
+[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation)
+
 **Contents**
 1. Aim
 2. How to perform the practical
@@ -543,3 +545,44 @@ Fiddler is only for HTTP/HTTPS; this is raw TCP so Wireshark is the right tool.
 14. **Why is video streaming often UDP then?** Because in **live video, a late packet is useless anyway**; it's better to skip it and keep playing. But for **downloading a file, like here, we need every byte**, so we use TCP.
 15. **What is the file signature?** It is **the first few bytes that identify the file type**. For example `ID3` (or `FF FB`) for MP3, `ftyp` for MP4, `RIFF....WAVE` for WAV.
 16. **What if the connection breaks midway?** **`din.read` returns -1 or throws an error, and the received file is incomplete.** A real download program would remember how many bytes it got and resume from there.
+
+## C++ implementation
+
+Use [`Server.cpp`](Server.cpp) and [`Client.cpp`](Client.cpp). Keep the shared [Socket.h](../Socket.h) in the parent folder. See [C++ socket basics](../00-socket-basics/README.md#c-implementation) for `bind`, `listen`, `accept` and `connect`.
+
+Open a terminal in this experiment folder. The examples use C++17.
+
+### Compile
+
+**Windows (MinGW-w64 g++)**
+
+```powershell
+g++ -std=c++17 Server.cpp -o Server.exe -lws2_32
+g++ -std=c++17 Client.cpp -o Client.exe -lws2_32
+```
+
+**Linux (g++)**
+
+```bash
+g++ -std=c++17 Server.cpp -o Server.out
+g++ -std=c++17 Client.cpp -o Client.out
+```
+
+### Run
+
+| Program | Windows | Linux |
+|---|---|---|
+| Terminal 1 (start first) | `.\Server.exe` | `./Server.out` |
+| Terminal 2 | `.\Client.exe` | `./Client.out` |
+
+Enter the path to an audio or video file and check the byte count in the acknowledgement. Compare the original file and the server's `received_` copy. Type `exit` when you are done.
+
+### Walkthrough
+
+The client sends the UTF file name, an eight-byte big-endian size, then the raw data in 4 KB chunks. The server uses `ofstream` in binary mode and calls `readExact` for each chunk, up to the announced size.
+
+### C++ viva questions
+
+**Why send the size before streaming a file over TCP?**
+
+TCP carries a byte stream. The byte count shows exactly where this file ends and the next message can start.

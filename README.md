@@ -4,14 +4,15 @@ Exam: **Tuesday 8 Dec 2026**. You perform one experiment from scratch, then the 
 
 Every experiment folder has a `README.md` that starts with **how to perform the practical** (sample inputs, compile and run commands, expected output, what to check in Wireshark, what to say to the examiner, and what to do if something goes wrong) and **important questions**. After that come the theory, the code walkthrough and the full viva Q&A.
 
-- **Windows first:** the lab PCs are Windows, so every step shows the Windows command first and the Mac command as a fallback.
-- **Java:** all programs are Java. Run `java -version` first on the lab PC. Compile with `javac *.java`, then run `java Server` / `java Client` (always start the server/receiver first).
+- **Windows first:** the lab PCs are Windows, so the Java steps show Windows first and Mac as a fallback. The C++ steps show Windows first, then Linux.
+- **Java:** each programming experiment has a Java implementation. Run `java -version` first on the lab PC. Compile with `javac *.java`, then run `java Server` / `java Client` (always start the server/receiver first).
+- **C++17:** the same practicals have C++ files alongside the Java files. Each experiment README has Windows (MinGW-w64) and Linux compilation and run commands. Start with the [C++ socket basics](1-socket-programs/00-socket-basics/README.md#c-implementation) for networking.
 
 ---
 
 ## Folder layout
 
-The experiment numbers are the same as in the official experiment list.
+The experiment numbers are the same as in the [official experiment list](experiments.md).
 
 ```
 1-socket-programs/        00 (basics), 03, 04, 05, 06, 07, 10, 11, 12, 13, 18, 19
@@ -23,27 +24,27 @@ The experiment numbers are the same as in the official experiment list.
 ### 1. Socket programs → start with `00-socket-basics`
 Every program here is the **same TCP/UDP skeleton plus a small middle part**.
 
-| # | Folder | Middle part | Port |
-|---|---|---|---|
-| - | [00-socket-basics](1-socket-programs/00-socket-basics) | the TCP and UDP skeletons themselves | 5010 / 5013 |
-| 3 | [03-hamming-code](1-socket-programs/03-hamming-code) | build 11-bit Hamming code, flip a bit, receiver corrects it | 5050 |
-| 4 | [04-crc](1-socket-programs/04-crc) | mod-2 division, receiver checks remainder, NAK → resend | 5050 |
-| 5 | [05-stop-and-wait-arq](1-socket-programs/05-stop-and-wait-arq) | 1 frame at a time, seq 0/1, timeout → resend | 5001 |
-| 6 | [06-go-back-n](1-socket-programs/06-go-back-n) | window N, lost frame → resend from it onward | 5002 |
-| 7 | [07-selective-repeat](1-socket-programs/07-selective-repeat) | window N, lost frame → resend only it | 5003 |
-| 10 | [10-tcp-hello-file-transfer](1-socket-programs/10-tcp-hello-file-transfer) | hello both ways + send a text file | 5010 |
-| 11 | [11-tcp-calculator](1-socket-programs/11-tcp-calculator) | "10 + 5" / "sin 30" → answer | 5011 |
-| 12 | [12-tcp-audio-video-transfer](1-socket-programs/12-tcp-audio-video-transfer) | send any file as bytes (byte[4096] loop) | 5012 |
-| 13 | [13-udp-file-transfer](1-socket-programs/13-udp-file-transfer) | same but UDP: chunks + END packet | 5013 |
-| 18 | [18-tcp-multithreaded-chat](1-socket-programs/18-tcp-multithreaded-chat) | receive thread + send loop | 5018 |
-| 19 | [19-udp-multithreaded-chat](1-socket-programs/19-udp-multithreaded-chat) | same with DatagramSocket | 5019 |
+| # | Folder | Middle part | Port | Implementation |
+|---|---|---|---|---|
+| - | [00-socket-basics](1-socket-programs/00-socket-basics) | the TCP and UDP skeletons themselves | 5010 / 5013 | [Java](1-socket-programs/00-socket-basics/README.md#1-how-to-use-this) · [C++](1-socket-programs/00-socket-basics/README.md#c-implementation) |
+| 3 | [03-hamming-code](1-socket-programs/03-hamming-code) | build 11-bit Hamming code, flip a bit, receiver corrects it | 5050 | [Java](1-socket-programs/03-hamming-code/README.md#2-how-to-perform-the-practical) · [C++](1-socket-programs/03-hamming-code/README.md#c-implementation) |
+| 4 | [04-crc](1-socket-programs/04-crc) | mod-2 division, receiver checks remainder, NAK → resend | 5050 | [Java](1-socket-programs/04-crc/README.md#2-how-to-perform-the-practical) · [C++](1-socket-programs/04-crc/README.md#c-implementation) |
+| 5 | [05-stop-and-wait-arq](1-socket-programs/05-stop-and-wait-arq) | 1 frame at a time, seq 0/1, timeout → resend | 5001 | [Java](1-socket-programs/05-stop-and-wait-arq/README.md#2-how-to-perform-the-practical) · [C++](1-socket-programs/05-stop-and-wait-arq/README.md#c-implementation) |
+| 6 | [06-go-back-n](1-socket-programs/06-go-back-n) | window N, lost frame → resend from it onward | 5002 | [Java](1-socket-programs/06-go-back-n/README.md#2-how-to-perform-the-practical) · [C++](1-socket-programs/06-go-back-n/README.md#c-implementation) |
+| 7 | [07-selective-repeat](1-socket-programs/07-selective-repeat) | window N, lost frame → resend only it | 5003 | [Java](1-socket-programs/07-selective-repeat/README.md#2-how-to-perform-the-practical) · [C++](1-socket-programs/07-selective-repeat/README.md#c-implementation) |
+| 10 | [10-tcp-hello-file-transfer](1-socket-programs/10-tcp-hello-file-transfer) | hello both ways + send a text file | 5010 | [Java](1-socket-programs/10-tcp-hello-file-transfer/README.md#2-how-to-perform-the-practical) · [C++](1-socket-programs/10-tcp-hello-file-transfer/README.md#c-implementation) |
+| 11 | [11-tcp-calculator](1-socket-programs/11-tcp-calculator) | "10 + 5" / "sin 30" → answer | 5011 | [Java](1-socket-programs/11-tcp-calculator/README.md#2-how-to-perform-the-practical) · [C++](1-socket-programs/11-tcp-calculator/README.md#c-implementation) |
+| 12 | [12-tcp-audio-video-transfer](1-socket-programs/12-tcp-audio-video-transfer) | send any file as bytes (byte[4096] loop) | 5012 | [Java](1-socket-programs/12-tcp-audio-video-transfer/README.md#2-how-to-perform-the-practical) · [C++](1-socket-programs/12-tcp-audio-video-transfer/README.md#c-implementation) |
+| 13 | [13-udp-file-transfer](1-socket-programs/13-udp-file-transfer) | same but UDP: chunks + END packet | 5013 | [Java](1-socket-programs/13-udp-file-transfer/README.md#2-how-to-perform-the-practical) · [C++](1-socket-programs/13-udp-file-transfer/README.md#c-implementation) |
+| 18 | [18-tcp-multithreaded-chat](1-socket-programs/18-tcp-multithreaded-chat) | receive thread + send loop | 5018 | [Java](1-socket-programs/18-tcp-multithreaded-chat/README.md#2-how-to-perform-the-practical) · [C++](1-socket-programs/18-tcp-multithreaded-chat/README.md#c-implementation) |
+| 19 | [19-udp-multithreaded-chat](1-socket-programs/19-udp-multithreaded-chat) | same with DatagramSocket | 5019 | [Java](1-socket-programs/19-udp-multithreaded-chat/README.md#2-how-to-perform-the-practical) · [C++](1-socket-programs/19-udp-multithreaded-chat/README.md#c-implementation) |
 
 ### 2. Standalone programs
-| # | Folder | What |
-|---|---|---|
-| 1 | [01-line-encoding](2-standalone-programs/01-line-encoding) | bits → Unipolar NRZ, Polar NRZ-L, Polar RZ, NRZ-I, AMI, Manchester, Diff Manchester |
-| 16 | [16-dns-lookup](2-standalone-programs/16-dns-lookup) | name → IP and IP → name with `InetAddress` |
-| 17 | [17-packet-analyzer-program](2-standalone-programs/17-packet-analyzer-program) | paste a Wireshark hex stream → decode Ethernet/IP/TCP/UDP (**use HexAnalyzer in the exam**) |
+| # | Folder | What | Implementation |
+|---|---|---|---|
+| 1 | [01-line-encoding](2-standalone-programs/01-line-encoding) | bits → Unipolar NRZ, Polar NRZ-L, Polar RZ, NRZ-I, AMI, Manchester, Diff Manchester | [Java](2-standalone-programs/01-line-encoding/README.md#2-how-to-perform-the-practical) · [C++](2-standalone-programs/01-line-encoding/README.md#c-implementation) |
+| 16 | [16-dns-lookup](2-standalone-programs/16-dns-lookup) | name → IP and IP → name with `InetAddress` | [Java](2-standalone-programs/16-dns-lookup/README.md#2-how-to-perform-the-practical) · [C++](2-standalone-programs/16-dns-lookup/README.md#c-implementation) |
+| 17 | [17-packet-analyzer-program](2-standalone-programs/17-packet-analyzer-program) | paste a Wireshark hex stream → decode Ethernet/IP/TCP/UDP (**use HexAnalyzer in the exam**) | [Java](2-standalone-programs/17-packet-analyzer-program/README.md#2-how-to-perform-the-practical) · [C++](2-standalone-programs/17-packet-analyzer-program/README.md#c-implementation) |
 
 ### 3. Packet Tracer (click steps + CLI)
 | # | Folder | What |

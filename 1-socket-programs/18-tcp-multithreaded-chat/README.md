@@ -1,5 +1,7 @@
 # Experiment 18: TCP Multithreaded chat
 
+[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation)
+
 **Contents**
 1. Aim
 2. How to perform the practical
@@ -503,3 +505,46 @@ Fiddler only sees HTTP/HTTPS, so it cannot capture this raw TCP chat; Wireshark 
 14. **Why TCP for chat?** Because **chat messages must not be lost or arrive in the wrong order**, and TCP guarantees both.
 15. **Why is the payload 2 bytes more than the message length?** Because **`writeUTF` adds a 2-byte length in front** of the message.
 16. **Is this chat secure?** **No, it's plain text**; Follow TCP Stream in Wireshark shows the whole chat. Real apps encrypt messages with TLS.
+
+## C++ implementation
+
+Use [`Server.cpp`](Server.cpp) and [`Client.cpp`](Client.cpp). Keep the shared [Socket.h](../Socket.h) in the parent folder. See [C++ socket basics](../00-socket-basics/README.md#c-implementation) for `bind`, `listen`, `accept` and `connect`.
+
+Open a terminal in this experiment folder. The examples use C++17.
+
+### Compile
+
+**Windows (MinGW-w64 g++)**
+
+```powershell
+g++ -std=c++17 -pthread Server.cpp -o Server.exe -lws2_32
+g++ -std=c++17 -pthread Client.cpp -o Client.exe -lws2_32
+```
+
+**Linux (g++)**
+
+```bash
+g++ -std=c++17 -pthread Server.cpp -o Server.out
+g++ -std=c++17 -pthread Client.cpp -o Client.out
+```
+
+### Run
+
+| Program | Windows | Linux |
+|---|---|---|
+| Terminal 1 (start first) | `.\Server.exe` | `./Server.out` |
+| Terminal 2 | `.\Client.exe` | `./Client.out` |
+
+Send a line in each direction, then type `bye` on either side. Each message gets its own line on the receiving terminal.
+
+If the Windows server reports `bind failed (socket error 10048)`, check whether TCP port 5018 is already in use. If you change the port, use the same one in both programs.
+
+### Walkthrough
+
+A `thread` blocks in `readUTF` so the main thread can use `readLine` and `writeUTF`. When either side types or receives `bye`, the process ends, including any thread waiting on keyboard input.
+
+### C++ viva questions
+
+**What would happen if both reads were in the main loop?**
+
+A blocking keyboard read would stop that loop from receiving network messages until the user types something.

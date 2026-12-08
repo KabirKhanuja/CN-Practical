@@ -1,5 +1,7 @@
 # Experiment 7: Selective Repeat Sliding Window
 
+[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation)
+
 **Contents**
 1. Aim
 2. How to perform the practical
@@ -648,3 +650,44 @@ Receiver = store, ACK every frame, deliver in order with `while (buffer[expected
 16. **Is the loss in your Wireshark capture real?** **No.** TCP never loses data. Our ARQ runs **inside our program on top of TCP**, and the loss is simulated by **not writing the frame**. Wireshark shows our resend as a normal packet.
 17. **How is your timer implemented?** With **`socket.setSoTimeout(2000)`**. If `readUTF()` waits 2 seconds with nothing, it throws **`SocketTimeoutException`**, and the catch block **resends only the frames that still have no ACK**.
 18. **Stop-and-Wait vs GBN vs SR in one line each?** **Stop-and-Wait**: window 1, wait after every frame. **GBN**: window N, on a loss **resend the lost frame and everything after it**. **SR**: window N, **resend only the lost frame**.
+
+## C++ implementation
+
+Use [`Receiver.cpp`](Receiver.cpp) and [`Sender.cpp`](Sender.cpp). Keep the shared [Socket.h](../Socket.h) in the parent folder. See [C++ socket basics](../00-socket-basics/README.md#c-implementation) for `bind`, `listen`, `accept` and `connect`.
+
+Open a terminal in this experiment folder. The examples use C++17.
+
+### Compile
+
+**Windows (MinGW-w64 g++)**
+
+```powershell
+g++ -std=c++17 Receiver.cpp -o Receiver.exe -lws2_32
+g++ -std=c++17 Sender.cpp -o Sender.exe -lws2_32
+```
+
+**Linux (g++)**
+
+```bash
+g++ -std=c++17 Receiver.cpp -o Receiver.out
+g++ -std=c++17 Sender.cpp -o Sender.out
+```
+
+### Run
+
+| Program | Windows | Linux |
+|---|---|---|
+| Terminal 1 (start first) | `.\Receiver.exe` | `./Receiver.out` |
+| Terminal 2 | `.\Sender.exe` | `./Sender.out` |
+
+Try 5 frames, window size 3, and a lost frame 1. The receiver buffers frames beyond the gap, sends individual ACKs and asks for the missing frame with NAK. The timeout also retries any outstanding unacknowledged frames.
+
+### Walkthrough
+
+The sender uses a `vector<bool>` for the ACK flags. The receiver uses an `array<bool, 100>` for buffered frames, so use up to 100 frames numbered 0 through 99.
+
+### C++ viva questions
+
+**Why check `expected` against the receiver's buffer size before reading `buffer[expected]`?**
+
+After delivering frame 99, `expected` becomes 100 and there is no next slot to read.

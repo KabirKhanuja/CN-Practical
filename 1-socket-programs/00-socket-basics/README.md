@@ -1,5 +1,7 @@
 # 00 - Socket basics: learn once, reuse everywhere
 
+[Java](#1-how-to-use-this) · [C++](#c-implementation)
+
 **Contents**
 1. How to use this (run both skeletons once)
 2. The story: what a socket actually is
@@ -453,3 +455,139 @@ A TCP connection is identified by the 4-tuple (client IP, client port, server IP
 13. **"Address already in use" error?** It means **an old copy of the server is still holding the port**. On Windows I find it with `netstat -ano | findstr 5010` and stop it with `taskkill /PID <pid> /F` (Mac: `lsof -i :5010`, then `kill <pid>`), or I just change the port.
 14. **TCP is a byte stream. What does that mean?** TCP **does not keep message boundaries**. Two writes can arrive as one read, or one write can arrive in pieces. That is why we **send the length first** (`writeUTF` does it, and we use `writeLong(size)` for files).
 15. **Is it peer-to-peer if one program is called Server?** Yes. Both machines are **equal peers that both send and receive**. "Server" only means **"the one that starts first and waits"**; once connected, both sides use the same send and receive calls.
+
+## C++ implementation
+
+The same TCP and UDP exercises use [Socket.h](../Socket.h) for the platform calls. On Windows it includes `<winsock2.h>` and `<ws2tcpip.h>`, calls `WSAStartup` and `WSACleanup`, and uses `closesocket`. On Linux it uses `<sys/socket.h>` and `<arpa/inet.h>`, with `close` from `<unistd.h>`. The `Socket` object closes its socket when it leaves scope.
+
+### Try the two skeletons
+
+Make two folders, one for TCP and one for UDP. Copy `Socket.h` into both folders and create the two source files shown for each exercise.
+
+#### TCP skeleton
+
+`Server.cpp`
+
+```cpp
+#include "Socket.h"
+#include <iostream>
+using namespace std;
+
+int main() {
+    Socket ss = listenTcp(5010);
+    cout << "Waiting on port 5010..." << endl;
+    Socket s = acceptTcp(ss);
+
+    string msg = readUTF(s);
+    cout << "Client: " << msg << '\n';
+    writeUTF(s, "Got it: " + msg);
+}
+```
+
+`Client.cpp`
+
+```cpp
+#include "Socket.h"
+#include <iostream>
+using namespace std;
+
+int main() {
+    Socket s = connectTcp("127.0.0.1", 5010);
+    writeUTF(s, "Hello");
+    cout << "Server: " << readUTF(s) << '\n';
+}
+```
+
+#### UDP skeleton
+
+`Server.cpp`
+
+```cpp
+#include "Socket.h"
+#include <iostream>
+using namespace std;
+
+int main() {
+    Socket ds = openSocket(SOCK_DGRAM);
+    bindSocket(ds, 5013);
+    char buf[1024];
+    sockaddr_in peer{};
+
+    int n = receiveDatagram(ds, buf, sizeof(buf), &peer);
+    string msg(buf, n);
+    cout << "Client: " << msg << '\n';
+    sendDatagram(ds, peer, "Got it: " + msg);
+}
+```
+
+`Client.cpp`
+
+```cpp
+#include "Socket.h"
+#include <iostream>
+using namespace std;
+
+int main() {
+    Socket ds = openSocket(SOCK_DGRAM);
+    sockaddr_in peer = ipv4Address("127.0.0.1", 5013);
+    sendDatagram(ds, peer, "Hello");
+
+    char buf[1024];
+    int n = receiveDatagram(ds, buf, sizeof(buf));
+    cout << "Server: " << string(buf, n) << '\n';
+}
+```
+
+#### Compile and run
+
+Use these commands from either folder. Start the server in terminal 1, then run the client in terminal 2.
+
+**Windows (MinGW-w64 g++)**
+
+```powershell
+g++ -std=c++17 Server.cpp -o Server.exe -lws2_32
+g++ -std=c++17 Client.cpp -o Client.exe -lws2_32
+.\Server.exe
+.\Client.exe
+```
+
+**Linux (g++)**
+
+```bash
+g++ -std=c++17 Server.cpp -o Server.out
+g++ -std=c++17 Client.cpp -o Client.out
+./Server.out
+./Client.out
+```
+
+Both clients print `Server: Got it: Hello`. Windows links Winsock2 with `-lws2_32`. Linux uses the socket functions in the system C library. Use the same ports and Wireshark filters as in the Java steps above.
+
+Then try [TCP hello and file transfer](../10-tcp-hello-file-transfer/README.md#c-implementation) or [UDP file transfer](../13-udp-file-transfer/README.md#c-implementation) to see how the same calls transfer a file.
+
+If you enter non-ASCII names or messages at a Windows console, run `chcp 65001` first to use UTF-8.
+
+### Calls to remember
+
+| C++ helper or call | What it does |
+|---|---|
+| `listenTcp` / `acceptTcp` | Call `socket`, `bind`, `listen`, then `accept` on the server. `accept` returns a separate socket for the connected peer. |
+| `connectTcp` | Call `socket` and `connect` using the server's IPv4 address and port. |
+| `writeUTF` / `readUTF` | Send and read the same framing as Java's `DataOutputStream.writeUTF` and `DataInputStream.readUTF`. A two-byte big-endian length is followed by Java's modified UTF-8. |
+| `sendAll` / `readExact` | Loop around `send` or `recv` because TCP can transfer fewer bytes than requested in one call. |
+| `setReceiveTimeout` | Set `SO_RCVTIMEO` with `setsockopt` so the ARQ sender can retry after a receive timeout. |
+| `bindSocket` / `sendDatagram` / `receiveDatagram` | Bind the UDP server and use `sendto` and `recvfrom` for datagrams. `recvfrom` can also return the sender's address. |
+| `htons` / `inet_pton` | Put a port in network byte order and turn a dotted IPv4 address into its binary form. |
+
+### C++ viva questions
+
+**Why check the return value of `recv`?**
+
+A positive value is the byte count. Zero on a TCP socket means the peer closed its sending side. A negative value reports a socket error.
+
+**Why does a TCP server need both a listening socket and an accepted socket?**
+
+The first waits for connections. The second carries the bytes exchanged with one client.
+
+**How can a C++ UDP server learn where to send a reply?**
+
+Pass a socket address to `recvfrom` so it can fill in the sender's IP and port.

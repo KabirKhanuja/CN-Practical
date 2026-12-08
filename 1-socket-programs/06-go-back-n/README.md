@@ -1,5 +1,7 @@
 # Experiment 6: Go-Back-N Sliding Window
 
+[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation)
+
 **Contents**
 1. Aim
 2. How to perform the practical
@@ -582,3 +584,44 @@ and on the receiver: `if (frame == expected) { ACK; expected++; } else discard;`
 16. **Which ARQ does TCP use?** **A mix.** It uses a **sliding window with cumulative ACKs like Go-Back-N**, but it **keeps out-of-order data**, and with **SACK** (selective ACK) it resends only the missing parts, like Selective Repeat.
 17. **Is the loss real in your Wireshark capture?** **No.** TCP never loses data. Our ARQ is **simulated in the program**, and the "lost" frame was **simply never written** to the socket.
 18. **GBN vs Selective Repeat in one line?** **GBN has a simple receiver but resends many frames; SR has a receiver that stores out-of-order frames, so it resends only the lost one.**
+
+## C++ implementation
+
+Use [`Receiver.cpp`](Receiver.cpp) and [`Sender.cpp`](Sender.cpp). Keep the shared [Socket.h](../Socket.h) in the parent folder. See [C++ socket basics](../00-socket-basics/README.md#c-implementation) for `bind`, `listen`, `accept` and `connect`.
+
+Open a terminal in this experiment folder. The examples use C++17.
+
+### Compile
+
+**Windows (MinGW-w64 g++)**
+
+```powershell
+g++ -std=c++17 Receiver.cpp -o Receiver.exe -lws2_32
+g++ -std=c++17 Sender.cpp -o Sender.exe -lws2_32
+```
+
+**Linux (g++)**
+
+```bash
+g++ -std=c++17 Receiver.cpp -o Receiver.out
+g++ -std=c++17 Sender.cpp -o Sender.out
+```
+
+### Run
+
+| Program | Windows | Linux |
+|---|---|---|
+| Terminal 1 (start first) | `.\Receiver.exe` | `./Receiver.out` |
+| Terminal 2 | `.\Sender.exe` | `./Sender.out` |
+
+Try 5 frames, window size 3, and a lost frame 1. The receiver discards out-of-order frames, and the sender starts retransmitting at frame 1 when its two-second wait expires.
+
+### Walkthrough
+
+The sender tracks the oldest unacknowledged frame in `base` and the next new frame in `next`. An ACK moves `base` to `ack + 1`. A receive timeout configured by `setsockopt` with `SO_RCVTIMEO` resets `next` to `base`.
+
+### C++ viva questions
+
+**Which variable does the sender reset to retransmit the window?**
+
+It sets `next` to `base`, the index of the oldest unacknowledged frame.
