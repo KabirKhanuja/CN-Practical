@@ -1,5 +1,7 @@
 # Experiment 19: UDP Multithreaded chat
 
+[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation) · [Pseudocode](#pseudocode)
+
 **Contents**
 1. Aim
 2. How to perform the practical
@@ -263,6 +265,42 @@ from the packet. The server has no other way to find out the client's random por
 | End | `close()` sends FIN; peer's read fails | nothing on the wire; we rely on the "bye" text |
 | Strings | `writeUTF` / `readUTF` | `getBytes()` / `new String(data, 0, length)` |
 
+## Pseudocode
+
+**Server**
+
+```cpp
+auto socket = bindUdp(5019);
+auto [hello, client] = receiveDatagram(socket);
+print(hello);
+startThread([&] {
+    for (auto msg : incomingDatagrams(socket)) {
+        print(msg); if (msg == "bye") endChat();
+    }
+});
+while (auto line = readLineOrEof()) {
+    sendDatagram(socket, client, line); if (line == "bye") break;
+}
+endChat();
+```
+
+**Client**
+
+```cpp
+auto socket = openUdp();
+auto server = endpoint(serverIp, 5019);
+sendDatagram(socket, server, "joined the chat");
+startThread([&] {
+    for (auto msg : incomingDatagrams(socket)) {
+        print(msg); if (msg == "bye") endChat();
+    }
+});
+while (auto line = readLineOrEof()) {
+    sendDatagram(socket, server, line); if (line == "bye") break;
+}
+endChat();
+```
+
 ## 6. Solution
 
 ### Server.java
@@ -481,3 +519,44 @@ Fiddler captures only HTTP/HTTPS, so it can't see UDP chat; Wireshark is the rig
 14. **What does `InetAddress.getByName` do?** It **turns a name or IP text like "127.0.0.1" into an address object** Java can use. If you give a name like "google.com", it looks up the IP using DNS.
 15. **What is `getLength()` vs `getData().length`?** **`getLength()` is how many bytes actually arrived**; `getData().length` is just the buffer size (1024). We use `getLength()` so we don't read empty leftover bytes.
 16. **Is "Follow UDP Stream" a real connection?** **No.** Wireshark just **groups packets that have the same IPs and ports** so they are easy to read; UDP itself has no connection.
+
+## C++ implementation
+
+Use [`Server.cpp`](Server.cpp) and [`Client.cpp`](Client.cpp). Keep the shared [Socket.h](../Socket.h) in the parent folder. See [C++ socket basics](../00-socket-basics/README.md#c-implementation) for `sendto` and `recvfrom`.
+
+Open a terminal in this experiment folder. The examples use C++17.
+
+### Compile
+
+**Windows (MinGW-w64 g++)**
+
+```powershell
+g++ -std=c++17 -pthread Server.cpp -o Server.exe -lws2_32
+g++ -std=c++17 -pthread Client.cpp -o Client.exe -lws2_32
+```
+
+**Linux (g++)**
+
+```bash
+g++ -std=c++17 -pthread Server.cpp -o Server.out
+g++ -std=c++17 -pthread Client.cpp -o Client.out
+```
+
+### Run
+
+| Program | Windows | Linux |
+|---|---|---|
+| Terminal 1 (start first) | `.\Server.exe` | `./Server.out` |
+| Terminal 2 | `.\Client.exe` | `./Client.out` |
+
+Start the server, then run the client. Check that the server prints `joined the chat`. Send a line in each direction, then type `bye`.
+
+### Walkthrough
+
+The server uses `recvfrom` to learn the client's IP and source port from the first datagram. A `thread` receives datagrams while the main thread reads and sends lines. The receiver reads up to 1,024 bytes of each datagram.
+
+### C++ viva questions
+
+**How can the UDP server reply without calling `accept`?**
+
+`recvfrom` fills in the sender's socket address, which the server passes to `sendto` for its replies.

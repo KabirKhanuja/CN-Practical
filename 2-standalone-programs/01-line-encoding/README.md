@@ -1,5 +1,7 @@
 # Experiment 1: Line Encoding
 
+[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation) · [Pseudocode](#pseudocode)
+
 **Contents**
 1. Aim
 2. How to perform the practical
@@ -281,6 +283,25 @@ N = bit rate. Manchester needs 2 signal changes per bit at worst, so its baud (s
 - **Scrambling (B8ZS, HDB3)**: replace long runs of 0s with a special pattern (with deliberate "violations") so AMI stays in sync.
 - **Block coding (4B/5B)**: map every 4 bits to a 5-bit code that never has too many 0s, then send it with NRZ-I.
 
+## Pseudocode
+
+**LineEncoding**
+
+```cpp
+int nrzi = -1, ami = -1, diffEnd = -1;
+for (int bit : readBits()) {
+    int polar = bit ? 1 : -1;
+    if (bit) { nrzi = -nrzi; ami = -ami; }
+    unipolar.add(bit, bit);
+    nrzL.add(polar, polar); rz.add(polar, 0);
+    nrzI.add(nrzi, nrzi);
+    bipolar.addSame(bit ? ami : 0);
+    manchester.add(-polar, polar);
+    diffEnd = bit ? -diffEnd : diffEnd; diffManchester.add(-diffEnd, diffEnd);
+}
+printLevelsAndWaveforms();
+```
+
 ## 6. Solution
 
 File: `LineEncoding.java`
@@ -557,3 +578,41 @@ If you are short on time, skip the ASCII waveform and only print the levels line
 15. **Bit rate vs baud rate?** **Bit rate is bits sent per second. Baud rate is signal changes (signal elements) per second.** In NRZ they are equal; in Manchester the baud rate is 2 times the bit rate.
 16. **Line coding vs modulation?** **Line coding turns digital data into a digital signal** (square voltage levels on a wire). **Modulation puts data onto an analog carrier wave**, like ASK, FSK or PSK used in radio.
 17. **What is MLT-3?** MLT-3 is a **3-level scheme (+V, 0, -V) used in 100BASE-TX Ethernet**. **A 1 moves to the next level in the cycle 0, +V, 0, -V; a 0 stays where it is.** It changes slowly, so it needs less bandwidth.
+
+## C++ implementation
+
+Use [`LineEncoding.cpp`](LineEncoding.cpp).
+
+Open a terminal in this experiment folder. The examples use C++17.
+
+### Compile
+
+**Windows (MinGW-w64 g++)**
+
+```powershell
+g++ -std=c++17 LineEncoding.cpp -o LineEncoding.exe
+```
+
+**Linux (g++)**
+
+```bash
+g++ -std=c++17 LineEncoding.cpp -o LineEncoding.out
+```
+
+### Run
+
+| Program | Windows | Linux |
+|---|---|---|
+| LineEncoding | `.\LineEncoding.exe` | `./LineEncoding.out` |
+
+Enter the same bit strings as in the Java practical, for example `10110010`. Compare the voltage levels and the three-row waveform for each of the seven schemes.
+
+### Walkthrough
+
+Each `vector<int>` contains 2n half-bit levels. The program tracks the current NRZ-I level, the last AMI pulse and the ending Differential Manchester level between bits.
+
+### C++ viva questions
+
+**Why use a `vector<int>` of size 2n?**
+
+The input length is only known at runtime, and each bit needs one slot for each half of its waveform.

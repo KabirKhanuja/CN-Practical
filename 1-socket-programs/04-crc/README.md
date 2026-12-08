@@ -1,5 +1,7 @@
 # Experiment 4: CRC (Cyclic Redundancy Check)
 
+[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation) · [Pseudocode](#pseudocode)
+
 **Contents**
 1. Aim
 2. How to perform the practical
@@ -312,6 +314,42 @@ Our toy generator `1101` = x^3 + x^2 + 1 has value 1 at x = 1 (1+1+1 = 1 in mod 
 | Checksum (16-bit one's complement sum) | Most errors, weaker than CRC | No | IP header, TCP, UDP |
 | CRC | All bursts <= r, all single-bit, very strong | No (retransmit) | Ethernet, Wi-Fi, HDLC (Data Link) |
 | Hamming | All 1-bit and 2-bit errors | Yes, 1-bit | ECC RAM, FEC |
+
+## Pseudocode
+
+**Sender**
+
+```cpp
+auto [data, gen, flip] = readCrcInputs();
+int r = gen.size() - 1;
+string work = data + zeros(r);
+for (int i = 0; i < data.size(); ++i)
+    if (work[i] == '1') xorAt(work, i, gen);  // XOR gen into work at i
+string code = data + tail(work, r);
+string sent = code;
+if (1 <= flip && flip <= sent.size()) toggleBit(sent, flip - 1);
+auto socket = connectTcp(receiverIp, 5050);
+sendText(socket, gen);
+sendText(socket, sent);
+if (readText(socket) == "NAK") { sendText(socket, code); print(readText(socket)); }
+```
+
+**Receiver**
+
+```cpp
+auto socket = acceptTcp(listenTcp(5050));
+string gen = readText(socket);
+int r = gen.size() - 1;
+while (true) {
+    string code = readText(socket), work = code;
+    for (int i = 0; i + gen.size() <= work.size(); ++i)
+        if (work[i] == '1') xorAt(work, i, gen);
+    if (tail(work, r) != zeros(r)) { sendText(socket, "NAK"); continue; }
+    print(code.substr(0, code.size() - r));
+    sendText(socket, "ACK");
+    break;
+}
+```
 
 ## 6. Solution
 
@@ -658,3 +696,44 @@ while (true) {
 16. **Which layer does CRC belong to?** The **Data Link Layer**; it sits in the **trailer at the end of each frame**. TCP, UDP and IP use simpler checksums instead.
 17. **What did you see in Wireshark?** The **3-way handshake**, the **data packet carrying the codeword with the error**, **our NAK**, the **resent codeword**, **our ACK**, and then **FIN/ACK** to close.
 18. **Difference between our "ACK" and the TCP ACK flag?** **Our ACK is just 3 letters of data inside the packet**, sent by our program. **TCP's ACK is a flag in the TCP header**, set automatically by TCP to confirm it received bytes.
+
+## C++ implementation
+
+Use [`Receiver.cpp`](Receiver.cpp) and [`Sender.cpp`](Sender.cpp). Keep the shared [Socket.h](../Socket.h) in the parent folder. See [C++ socket basics](../00-socket-basics/README.md#c-implementation) for `bind`, `listen`, `accept` and `connect`.
+
+Open a terminal in this experiment folder. The examples use C++17.
+
+### Compile
+
+**Windows (MinGW-w64 g++)**
+
+```powershell
+g++ -std=c++17 Receiver.cpp -o Receiver.exe -lws2_32
+g++ -std=c++17 Sender.cpp -o Sender.exe -lws2_32
+```
+
+**Linux (g++)**
+
+```bash
+g++ -std=c++17 Receiver.cpp -o Receiver.out
+g++ -std=c++17 Sender.cpp -o Sender.out
+```
+
+### Run
+
+| Program | Windows | Linux |
+|---|---|---|
+| Terminal 1 (start first) | `.\Receiver.exe` | `./Receiver.out` |
+| Terminal 2 | `.\Sender.exe` | `./Sender.out` |
+
+Enter data bits, a generator and a flip position. Try 0 first, then flip one bit to see NAK followed by a retransmission and ACK.
+
+### Walkthrough
+
+Both programs do mod-2 division in a `string`. A leading 1 means XOR with the generator. The last generator-length minus one bits are the remainder, and a nonzero receiver remainder triggers NAK.
+
+### C++ viva questions
+
+**How do you XOR two bits stored as the characters `'0'` and `'1'`?**
+
+Equal characters produce `'0'` and different characters produce `'1'`.

@@ -1,5 +1,7 @@
 # Experiment 13: UDP File transfer (Script, Text, Audio, Video)
 
+[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation) · [Pseudocode](#pseudocode)
+
 **Contents**
 1. Aim
 2. How to perform the practical
@@ -344,6 +346,42 @@ ordering, no retransmission and no flow control.
 up to 1472 data). Bigger datagrams (up to about 64 KB) are allowed but get split into IP fragments,
 and losing any one fragment loses the whole datagram.
 
+## Pseudocode
+
+**Server (receiver)**
+
+```cpp
+auto socket = bindUdp(5013);
+while (true) {
+    string name = receiveTextDatagram(socket);
+    if (name == "exit") break;
+    int64_t size = toInt(receiveTextDatagram(socket)), received = 0;
+    auto output = openBinaryWriter("received_" + name);
+    for (auto bytes : incomingPayloads(socket)) {
+        if (bytes == encodeText("END")) break;
+        output.write(bytes); received += bytes.size();
+    }
+    print(received, size, received == size ? "complete" : "size mismatch");
+}
+```
+
+**Client (sender)**
+
+```cpp
+auto socket = openUdp();
+auto server = endpoint(serverIp, 5013);
+while (true) {
+    string path = readLine();
+    if (path == "exit") { sendDatagram(socket, server, "exit"); break; }
+    auto file = openBinaryReader(path);
+    sendDatagram(socket, server, baseName(path));
+    sendDatagram(socket, server, toText(file.size()));
+    while (auto bytes = file.readChunk(1024))
+        sendDatagram(socket, server, bytes);
+    sendDatagram(socket, server, "END");
+}
+```
+
 ## 6. Solution
 
 ### Server.java (receiver)
@@ -593,3 +631,44 @@ Fiddler only handles HTTP/HTTPS, so it can't see this UDP traffic; Wireshark can
 14. **Could packets arrive out of order?** **Yes, UDP does not keep order.** On one LAN it's rare, but if it happened our simple receiver would write the pieces in the wrong order and the file would be scrambled.
 15. **What happens if the server isn't running?** With UDP **the packets are just dropped and the sender gets no error**. With TCP you would get "Connection refused".
 16. **Why does the client not bind a port?** Because **the OS automatically gives the client a free temporary port** (an ephemeral port). If the server wants to reply, it reads that port from the received packet with `p.getPort()`.
+
+## C++ implementation
+
+Use [`Server.cpp`](Server.cpp) and [`Client.cpp`](Client.cpp). Keep the shared [Socket.h](../Socket.h) in the parent folder. See [C++ socket basics](../00-socket-basics/README.md#c-implementation) for `sendto` and `recvfrom`.
+
+Open a terminal in this experiment folder. The examples use C++17.
+
+### Compile
+
+**Windows (MinGW-w64 g++)**
+
+```powershell
+g++ -std=c++17 -pthread Server.cpp -o Server.exe -lws2_32
+g++ -std=c++17 -pthread Client.cpp -o Client.exe -lws2_32
+```
+
+**Linux (g++)**
+
+```bash
+g++ -std=c++17 -pthread Server.cpp -o Server.out
+g++ -std=c++17 -pthread Client.cpp -o Client.out
+```
+
+### Run
+
+| Program | Windows | Linux |
+|---|---|---|
+| Terminal 1 (start first) | `.\Server.exe` | `./Server.out` |
+| Terminal 2 | `.\Client.exe` | `./Client.out` |
+
+Enter the path to a file. Check the server's `received_` copy and compare the received and advertised byte counts. Type `exit` when you are done.
+
+### Walkthrough
+
+The client sends the name, decimal size, 1 KB chunks and an `END` datagram. It pauses for 1 ms after each chunk using `this_thread::sleep_for`. Use one client at a time. This protocol can lose or reorder datagrams, and a data datagram whose entire payload is `END` is interpreted as the end marker.
+
+### C++ viva questions
+
+**How does the server notice missing bytes?**
+
+It counts the bytes written and compares them with the size in the second datagram. This experiment reports the byte count without sending an acknowledgement or retrying.

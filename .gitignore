@@ -1,4 +1,6 @@
 *.class
+*.exe
+*.out
 .DS_Store
 *.pcap
 *.pcapng

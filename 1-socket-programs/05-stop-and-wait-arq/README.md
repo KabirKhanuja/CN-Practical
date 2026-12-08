@@ -1,5 +1,7 @@
 # Experiment 5: One Bit ARQ (Stop-and-Wait) Sliding Window
 
+[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation) · [Pseudocode](#pseudocode)
+
 **Contents**
 1. Aim
 2. How to perform the practical
@@ -292,6 +294,42 @@ Example: Tt = 1 ms, Tp = 10 ms gives a = 10, so S&W efficiency = 1/21, about 4.8
 | Bandwidth waste on error | low (but idle a lot) | high | lowest |
 | Complexity | simplest | medium | highest (buffering, sorting) |
 
+## Pseudocode
+
+**Sender**
+
+```cpp
+auto [n, dropFrame] = readInputs();
+auto socket = connectTcp(receiverIp, 5001);
+setReceiveTimeout(socket, 2000);
+int frame = 0;
+while (frame < n) {
+    int seq = frame % 2;
+    if (frame == dropFrame) dropFrame = -1;  // simulate loss once
+    else sendFrame(socket, frame, seq);
+    if (readText(socket) == TIMEOUT) continue;
+    ++frame;
+}
+sendText(socket, "END");
+```
+
+**Receiver**
+
+```cpp
+int dropAck = readInt(), expected = 0;
+auto socket = acceptTcp(listenTcp(5001));
+while (true) {
+    string msg = readText(socket);
+    if (msg == "END") break;
+    auto [frame, seq] = parseFrame(msg);
+    if (seq == expected) {
+        deliver(frame); expected = 1 - expected;
+    }  // duplicates still get an ACK
+    if (frame == dropAck) dropAck = -1;
+    else sendAck(socket, seq);
+}
+```
+
 ## 6. Solution
 
 ### Sender.java
@@ -576,3 +614,44 @@ s.close();
 16. **Why TCP and not UDP?** The experiment asks for **TCP peer-to-peer with Wireshark traces**. TCP keeps the code simple and **shows the handshake and FIN** clearly. Over UDP the loss could be real, but the code would be longer.
 17. **Which layer does Stop-and-Wait belong to?** The **data link layer**, as part of flow and error control. We **simulate it at the application layer**.
 18. **What is the difference between flow control and error control?** **Flow control** stops a **fast sender from flooding a slow receiver** (here: wait for the ACK before sending more). **Error control** **finds and recovers lost or damaged frames** (sequence numbers, timers, resend). Stop-and-Wait ARQ does both.
+
+## C++ implementation
+
+Use [`Receiver.cpp`](Receiver.cpp) and [`Sender.cpp`](Sender.cpp). Keep the shared [Socket.h](../Socket.h) in the parent folder. See [C++ socket basics](../00-socket-basics/README.md#c-implementation) for `bind`, `listen`, `accept` and `connect`.
+
+Open a terminal in this experiment folder. The examples use C++17.
+
+### Compile
+
+**Windows (MinGW-w64 g++)**
+
+```powershell
+g++ -std=c++17 Receiver.cpp -o Receiver.exe -lws2_32
+g++ -std=c++17 Sender.cpp -o Sender.exe -lws2_32
+```
+
+**Linux (g++)**
+
+```bash
+g++ -std=c++17 Receiver.cpp -o Receiver.out
+g++ -std=c++17 Sender.cpp -o Sender.out
+```
+
+### Run
+
+| Program | Windows | Linux |
+|---|---|---|
+| Terminal 1 (start first) | `.\Receiver.exe` | `./Receiver.out` |
+| Terminal 2 | `.\Sender.exe` | `./Sender.out` |
+
+Run once with -1 on both sides. Then choose a lost frame on the sender or a lost ACK on the receiver. After two seconds the sender retries. With a lost ACK, the receiver discards the duplicate frame and acknowledges it again.
+
+### Walkthrough
+
+The sender computes `seq = frame % 2`. The receiver flips its expected sequence bit only after accepting a new frame. `setReceiveTimeout(s, 2000)` sets `SO_RCVTIMEO` so `readUTF` can report a timeout while waiting for an ACK.
+
+### C++ viva questions
+
+**What does the sender catch when `recv` times out?**
+
+The socket helper turns the platform timeout into `SocketTimeout`. The catch block leaves the frame index in place for the next attempt.

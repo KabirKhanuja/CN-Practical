@@ -1,5 +1,7 @@
 # Experiment 3: Hamming Code (error detection and correction)
 
+[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation) · [Pseudocode](#pseudocode)
+
 **Contents**
 1. Aim
 2. How to perform the practical
@@ -363,6 +365,42 @@ In the code:
 
 ---
 
+## Pseudocode
+
+**Sender**
+
+```cpp
+int ascii = readChar(), bit = 0;
+int h[12] = {};
+for (int pos : {3, 5, 6, 7, 9, 10, 11})
+    h[pos] = (ascii >> bit++) & 1;
+for (int p : {1, 2, 4, 8})
+    for (int pos = 1; pos <= 11; ++pos)
+        if (pos != p && (pos & p)) h[p] ^= h[pos];
+print(joinBits(h, 11, 1));  // positions 11 down to 1
+int flip = readInt();       // 0 skips the simulated error
+if (1 <= flip && flip <= 11) h[flip] ^= 1;
+auto socket = connectTcp(receiverIp, 5050);
+sendText(socket, joinBits(h, 11, 1));
+```
+
+**Receiver**
+
+```cpp
+auto socket = acceptTcp(listenTcp(5050));
+auto h = indexBits(readText(socket), 11, 1);  // position 11 comes first
+int syndrome = 0, ascii = 0;
+for (int p : {1, 2, 4, 8}) {
+    int parity = 0;
+    for (int pos = 1; pos <= 11; ++pos)
+        if (pos & p) parity ^= h[pos];
+    if (parity) syndrome |= p;
+}
+if (1 <= syndrome && syndrome <= 11) h[syndrome] ^= 1;
+for (int pos : {11, 10, 9, 7, 6, 5, 3}) ascii = (ascii << 1) | h[pos];
+print(char(ascii));
+```
+
 ## 6. The code
 
 The Receiver is the server, so start it first. The Sender is the client.
@@ -650,3 +688,44 @@ The last 13 bytes are our data:
 18. **What are the 2 extra bytes `00 0b` in the payload?** That is **the length of the string**, added by `writeUTF`. **0x0b = 11**, because the codeword has 11 characters.
 19. **Why capture on loopback and not Wi-Fi?** Data sent to **127.0.0.1 never leaves the computer**, so it never reaches the Wi-Fi card. It only appears on the **loopback adapter**. With two laptops we would capture on Wi-Fi.
 20. **What is a burst error?** It is when **two or more bits in a row get corrupted**, e.g. from a spike of noise. Plain Hamming can't fix it; **CRC** detects it, and codes like Reed-Solomon or interleaving are used to fix it.
+
+## C++ implementation
+
+Use [`Receiver.cpp`](Receiver.cpp) and [`Sender.cpp`](Sender.cpp). Keep the shared [Socket.h](../Socket.h) in the parent folder. See [C++ socket basics](../00-socket-basics/README.md#c-implementation) for `bind`, `listen`, `accept` and `connect`.
+
+Open a terminal in this experiment folder. The examples use C++17.
+
+### Compile
+
+**Windows (MinGW-w64 g++)**
+
+```powershell
+g++ -std=c++17 Receiver.cpp -o Receiver.exe -lws2_32
+g++ -std=c++17 Sender.cpp -o Sender.exe -lws2_32
+```
+
+**Linux (g++)**
+
+```bash
+g++ -std=c++17 Receiver.cpp -o Receiver.out
+g++ -std=c++17 Sender.cpp -o Sender.out
+```
+
+### Run
+
+| Program | Windows | Linux |
+|---|---|---|
+| Terminal 1 (start first) | `.\Receiver.exe` | `./Receiver.out` |
+| Terminal 2 | `.\Sender.exe` | `./Sender.out` |
+
+Enter a character (for example, A) and a bit to flip. Try 0 for no error, then 6 to see the receiver report the syndrome and correct the bit.
+
+### Walkthrough
+
+An array of 12 integers uses positions 1 through 11. The sender fills the data positions first, then uses `pos & p` to find the positions covered by each even-parity bit. The receiver adds the values of the failed parity checks to get the syndrome.
+
+### C++ viva questions
+
+**Why does the program use `int h[12]` for an 11-bit codeword?**
+
+Position 0 is unused so that the array index matches the numbered bit position.

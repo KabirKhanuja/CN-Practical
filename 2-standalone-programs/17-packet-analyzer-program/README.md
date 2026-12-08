@@ -1,5 +1,7 @@
 # Experiment 17: Packet Analyzer Program
 
+[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation) · [Pseudocode](#pseudocode)
+
 **Contents**
 1. Aim
 2. How to perform the practical
@@ -370,6 +372,41 @@ Careful: the pcap headers are written in the **PC's** byte order (little-endian 
 **pcap vs pcapng:** Wireshark's default format is pcapng (newer, block-based, magic `0a0d0d0a`). Our program only reads classic pcap. To save as pcap: **File > Save As > "Save as" dropdown: "Wireshark/tcpdump/... - pcap"**, file name `capture.pcap`. Or from a terminal: `tshark -r capture.pcapng -F pcap -w capture.pcap`.
 
 ---
+
+## Pseudocode
+
+**HexAnalyzer**
+
+```cpp
+auto frame = hexToBytes(keepHexDigits(readLine()));
+auto eth = readEthernet(frame, 0);
+print(eth.destination, eth.source, eth.type);
+if (eth.type != 0x0800) return;
+int ipStart = 14;
+auto ip = readIpv4(frame, ipStart);
+print(ip.version, ip.ihl * 4, ip.totalLength, ip.ttl, ip.protocol, ip.source, ip.destination);
+int transport = ipStart + ip.ihl * 4;
+if (ip.protocol == 6) print(readTcp(frame, transport));
+else if (ip.protocol == 17) print(readUdp(frame, transport));
+else print("Unsupported transport protocol");
+```
+
+**PacketAnalyzer**
+
+```cpp
+auto file = readBinaryFile(readLine());
+auto order = pcapByteOrder(readU32(file, 0, BIG_ENDIAN));
+if (!order || readU32(file, 20, order) != ETHERNET) return;
+int count = 0;
+for (int pos = 24; pos + 16 <= file.size();) {
+    int length = readU32(file, pos + 8, order), start = pos + 16;
+    if (start + length > file.size()) return error("Truncated record");
+    print(++count, length);
+    decodeEthernetIpv4TcpUdp(file.slice(start, length));
+    pos = start + length;
+}
+print(count);
+```
 
 ## 6. Solution
 
@@ -813,3 +850,44 @@ Offsets to remember: **0, 6, 12, 14** for Ethernet; **+2, +8, +9, +12, +16** in 
 16. **The source MAC looks random (in the example, aa:bb:...), not a real vendor address. Why?** Modern Windows, Mac and phones can use a **private, randomly made Wi-Fi MAC address** for privacy, instead of the real hardware one. You can tell because a **special bit in the first byte is set ("locally administered")**, and Wireshark labels it that way.
 17. **The aim says wired; you captured on Wi-Fi?** It makes no difference to my program, because **in normal mode the Wi-Fi driver hands packets to the PC as normal Ethernet frames**. So the bytes and positions are exactly the same. On the lab PC I pick the **Ethernet** interface anyway.
 18. **Why recommend the hex-stream version?** The **header decoding is exactly the same** in both programs, but the hex version **skips reading the pcap file format and its byte-order check**. So it is **shorter, has fewer places to make mistakes, and is easy to check against one packet in Wireshark**.
+
+## C++ implementation
+
+Use [`HexAnalyzer.cpp`](HexAnalyzer.cpp) and [`PacketAnalyzer.cpp`](PacketAnalyzer.cpp).
+
+Open a terminal in this experiment folder. The examples use C++17.
+
+### Compile
+
+**Windows (MinGW-w64 g++)**
+
+```powershell
+g++ -std=c++17 HexAnalyzer.cpp -o HexAnalyzer.exe
+g++ -std=c++17 PacketAnalyzer.cpp -o PacketAnalyzer.exe
+```
+
+**Linux (g++)**
+
+```bash
+g++ -std=c++17 HexAnalyzer.cpp -o HexAnalyzer.out
+g++ -std=c++17 PacketAnalyzer.cpp -o PacketAnalyzer.out
+```
+
+### Run
+
+| Program | Windows | Linux |
+|---|---|---|
+| HexAnalyzer | `.\HexAnalyzer.exe` | `./HexAnalyzer.out` |
+| PacketAnalyzer | `.\PacketAnalyzer.exe` | `./PacketAnalyzer.out` |
+
+Run `HexAnalyzer` and paste one Ethernet frame as hex, just as in the Java example. For a full capture, run `PacketAnalyzer` and enter the path to a classic Ethernet `.pcap` file.
+
+### Walkthrough
+
+Both programs read bytes as unsigned and use shifts to build big-endian header fields. `PacketAnalyzer` reads the pcap magic to select the byte order for file and record headers, then decodes Ethernet, IPv4, TCP and UDP fields in network order.
+
+### C++ viva questions
+
+**Why check the record length before decoding an Ethernet frame?**
+
+It keeps a truncated frame from borrowing bytes from the next record or reading beyond the capture.

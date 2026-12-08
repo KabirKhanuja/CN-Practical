@@ -1,5 +1,7 @@
 # Experiment 11: TCP Calculator (Arithmetic + Trigonometry)
 
+[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation) · [Pseudocode](#pseudocode)
+
 **Contents**
 1. Aim
 2. How to perform the practical
@@ -278,6 +280,38 @@ would give sin of 30 radians = -0.988, a classic mistake.
 - Anything that does not match the format goes to `catch` and the server replies
   "Invalid input" instead of crashing.
 
+## Pseudocode
+
+**Server**
+
+```cpp
+auto client = acceptTcp(listenTcp(5011));
+while (true) {
+    string request = readText(client);
+    if (request == "exit") break;
+    auto p = split(request);
+    try {
+        double result = (p.size() == 3)
+            ? arithmetic(p[1], number(p[0]), number(p[2]))  // +, -, *, /
+            : trig(p[0], radians(number(p[1])));            // sin, cos, tan
+        sendText(client, formatDecimal(result, 4));
+    } catch (InvalidExpression) { sendText(client, "Invalid input"); }
+}
+```
+
+**Client**
+
+```cpp
+auto server = connectTcp(serverIp, 5011);
+string request;
+while (readLine(request)) {
+    sendText(server, request);
+    if (request == "exit") break;
+    print(readText(server));
+}
+close(server);
+```
+
 ## 6. Solution
 
 ### Server.java
@@ -484,3 +518,44 @@ Fiddler only works for HTTP/HTTPS traffic; this is raw TCP, so we use Wireshark.
 14. **What is a blocking call?** A call that **stops and waits until something happens**. For example `accept()` waits for a client, `readUTF()` waits for a message, `nextLine()` waits for you to type.
 15. **Which layer is the calculator logic in?** **The application layer.** TCP (transport layer) only delivers the bytes; it doesn't know they are maths questions.
 16. **Could you do this over UDP?** **Yes, each question fits in one UDP packet.** But if a packet is lost, the client would wait forever, so you'd have to add a timeout and resend.
+
+## C++ implementation
+
+Use [`Server.cpp`](Server.cpp) and [`Client.cpp`](Client.cpp). Keep the shared [Socket.h](../Socket.h) in the parent folder. See [C++ socket basics](../00-socket-basics/README.md#c-implementation) for `bind`, `listen`, `accept` and `connect`.
+
+Open a terminal in this experiment folder. The examples use C++17.
+
+### Compile
+
+**Windows (MinGW-w64 g++)**
+
+```powershell
+g++ -std=c++17 Server.cpp -o Server.exe -lws2_32
+g++ -std=c++17 Client.cpp -o Client.exe -lws2_32
+```
+
+**Linux (g++)**
+
+```bash
+g++ -std=c++17 Server.cpp -o Server.out
+g++ -std=c++17 Client.cpp -o Client.out
+```
+
+### Run
+
+| Program | Windows | Linux |
+|---|---|---|
+| Terminal 1 (start first) | `.\Server.exe` | `./Server.out` |
+| Terminal 2 | `.\Client.exe` | `./Client.out` |
+
+Type requests such as `10 + 5`, `sin 30`, and `1 / 0`. Check the results on the client. Type `exit` to close the server and client.
+
+### Walkthrough
+
+The client sends one expression per `writeUTF` message. The server uses `strtod` to parse operands and the functions in `<cmath>` for trigonometry after converting degrees to radians. It rounds finite answers to four decimal places with the same halfway rule as Java.
+
+### C++ viva questions
+
+**Why convert degrees to radians before calling `sin`, `cos` or `tan`?**
+
+The functions in `<cmath>` interpret their argument in radians.
