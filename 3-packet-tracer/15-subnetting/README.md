@@ -1,13 +1,19 @@
 # Experiment 15: Subnetting and Testing IP Addressing Schemes in Packet Tracer
 
+> **Two correct versions of this experiment:**
+> - **Version A (this file):** the class version: 2 subnets (/25), 1 router + 2 switches, router config only. Shortest to build.
+> - **Version B: [README-version-B-4-subnets-vlans.md](README-version-B-4-subnets-vlans.md):** 4 subnets (/26), 1 router + 1 switch with VLANs + trunk (router-on-a-stick). More commands, shows more skill.
+>
+> Both are correct. Pick the one you have practised.
+
 **Contents**
 1. Aim
 2. How to perform the practical
 3. Important points / likely questions
 4. The idea in plain English
 5. Theory you need
-6. Solution
-7. Verify
+6. Solution (full configs with comments)
+7. Verify (expected outputs + break-it tests)
 8. Viva questions
 
 ---
@@ -21,262 +27,273 @@ Implement Subnetting and Test IP Addressing Schemes using a packet tracer tool.
 ## 2. How to perform the practical
 
 **Tools:** Cisco Packet Tracer, plus paper for the subnet table.
-**Devices needed:** 1 router (2911), 1 switch (2960), 5 PCs.
+**Devices needed:** 1 router (**2911**), 2 switches (**2960**), 4 PCs.
 
-Menu and device names below may differ slightly by PT version. Hover over an icon in the bottom-left box to see its name.
+Menu and device names may differ slightly by PT version. Hover over an icon in the bottom-left box to see its name.
+
+### Topology at a glance
+
+![Topology](images/01-topology.png)
+
+This screenshot was taken **before** the router was configured. The red triangles on the router links turn **green after `no shutdown`**. The orange dots on the switch ports turn **green by themselves after about 30 seconds** (the switch is checking the port).
+
+| From | Port | To | Port |
+|---|---|---|---|
+| Router0 | GigabitEthernet0/0 | Switch0 | GigabitEthernet0/1 |
+| Router0 | GigabitEthernet0/1 | Switch1 | GigabitEthernet0/1 |
+| Switch0 | FastEthernet0/1 | PC0 | FastEthernet0 |
+| Switch0 | FastEthernet0/2 | PC1 | FastEthernet0 |
+| Switch1 | FastEthernet0/1 | PC2 | FastEthernet0 |
+| Switch1 | FastEthernet0/2 | PC3 | FastEthernet0 |
+
+Left side (Switch0, PC0, PC1) = **Subnet 1**. Right side (Switch1, PC2, PC3) = **Subnet 2**. The router sits in the middle and joins the two.
 
 ### Step 0: Write the subnet table on paper first (2 minutes)
 
-192.168.1.0/24 into 4 subnets → borrow 2 bits → **/26 = 255.255.255.192**, block size 64, 62 hosts each.
+Given network: **192.168.1.0/24**. We need **2 subnets**.
 
-| Lab | VLAN | Network | Gateway (first host) | Last host | Broadcast |
-|---|---|---|---|---|---|
-| A | 10 | 192.168.1.0 | 192.168.1.1 | 192.168.1.62 | 192.168.1.63 |
-| B | 20 | 192.168.1.64 | 192.168.1.65 | 192.168.1.126 | 192.168.1.127 |
-| C | 30 | 192.168.1.128 | 192.168.1.129 | 192.168.1.190 | 192.168.1.191 |
-| D | 40 | 192.168.1.192 | 192.168.1.193 | 192.168.1.254 | 192.168.1.255 |
+Working (write this in the journal):
+- Borrow **1 bit** from the host part → number of subnets = 2^1 = **2**.
+- Host bits left = 8 − 1 = 7 → usable hosts per subnet = 2^7 − 2 = 128 − 2 = **126**.
+- New prefix = 24 + 1 = **/25**.
+- Last octet of mask = 1000 0000 = 128 → mask = **255.255.255.128**.
+- Block size = 256 − 128 = **128**. So subnets start at **.0** and **.128**.
 
-If the examiner gives a different network, use the recipe in section 5.1 and change the numbers below to match.
+| Parameter | Subnet 1 | Subnet 2 |
+|---|---|---|
+| Network ID | 192.168.1.0 | 192.168.1.128 |
+| First usable IP | 192.168.1.1 | 192.168.1.129 |
+| Last usable IP | 192.168.1.126 | 192.168.1.254 |
+| Broadcast IP | 192.168.1.127 | 192.168.1.255 |
+| Subnet mask | 255.255.255.128 | 255.255.255.128 |
+
+If the examiner gives a different network or a different number of subnets, use the recipe in section 5.1 and change the numbers. For 4 subnets, see "Only if the examiner asks" below.
 
 ### Step 1: Place the devices
 
 Bottom-left device box: top row = category, bottom row = sub-type, models appear in the box to the right.
 
-| Device | Picker path | Model to drag | Rename to |
+| Device | Picker path | Model to drag | Name (PT default) |
 |---|---|---|---|
-| Router | Network Devices → Routers | **2911** | R1 |
-| Switch | Network Devices → Switches | **2960** (2960-24TT) | SW1 |
-| 5 PCs | End Devices → End Devices | **PC** (PC-PT) | PC-A1, PC-A2, PC-B1, PC-C1, PC-D1 |
+| Router | Network Devices → Routers | **2911** | Router0 |
+| 2 switches | Network Devices → Switches | **2960** (2960-24TT) | Switch0, Switch1 |
+| 4 PCs | End Devices → End Devices | **PC** (PC-PT) | PC0, PC1, PC2, PC3 |
+
+Keep the default names. They match the class solution.
 
 ### Step 2: Cables
 
-**Connections** (⚡) → **Copper Straight-Through** for every cable.
+**Connections** (lightning icon) → **Copper Straight-Through** for every cable (PC to switch, and switch to router). Click the first device, pick the port from the list, then click the second device and pick its port. Use exactly the ports in the "Topology at a glance" table.
 
-| From | Port | To | Port |
-|---|---|---|---|
-| SW1 | GigabitEthernet0/1 | R1 | GigabitEthernet0/0 |
-| PC-A1 | FastEthernet0 | SW1 | FastEthernet0/1 |
-| PC-A2 | FastEthernet0 | SW1 | FastEthernet0/2 |
-| PC-B1 | FastEthernet0 | SW1 | FastEthernet0/6 |
-| PC-C1 | FastEthernet0 | SW1 | FastEthernet0/11 |
-| PC-D1 | FastEthernet0 | SW1 | FastEthernet0/16 |
+Tip: do the two router cables first: Router0 **Gig0/0** → Switch0 **Gig0/1**, then Router0 **Gig0/1** → Switch1 **Gig0/1**.
 
-One cable to the router carries all four labs (router-on-a-stick). It stays red until R1 is configured.
+The router links stay **red** until you configure the router. That is normal.
 
 ### Step 3: IP addresses on the PCs
 
-Click the PC → **Desktop** → **IP Configuration** → **Static**. **Type the mask yourself**: PT auto-fills 255.255.255.0, which is wrong here.
+Click the PC → **Desktop** → **IP Configuration** → **Static**. Type IP, then **type the mask yourself**: PT auto-fills 255.255.255.0, which is **wrong** here. Then type the gateway.
 
 | PC | IP address | Subnet mask | Default gateway |
 |---|---|---|---|
-| PC-A1 | 192.168.1.2 | 255.255.255.192 | 192.168.1.1 |
-| PC-A2 | 192.168.1.3 | 255.255.255.192 | 192.168.1.1 |
-| PC-B1 | 192.168.1.66 | 255.255.255.192 | 192.168.1.65 |
-| PC-C1 | 192.168.1.130 | 255.255.255.192 | 192.168.1.129 |
-| PC-D1 | 192.168.1.194 | 255.255.255.192 | 192.168.1.193 |
+| PC0 | 192.168.1.2 | 255.255.255.128 | 192.168.1.1 |
+| PC1 | 192.168.1.3 | 255.255.255.128 | 192.168.1.1 |
+| PC2 | 192.168.1.130 | 255.255.255.128 | 192.168.1.129 |
+| PC3 | 192.168.1.131 | 255.255.255.128 | 192.168.1.129 |
 
-### How to enter commands on the switch and router
+The gateway is the router port on that PC's side. It is the **first usable IP** of that subnet.
 
-1. Click the device → **CLI** tab.
-2. If you see `Would you like to enter the initial configuration dialog? [yes/no]:`, type `no` and press Enter. Press Enter again to get the `>` prompt.
-3. Copy the block for that device, click in the CLI window and paste: **Ctrl+V on the Windows lab PC** (or right-click → Paste); Cmd+V on Mac. Press **Enter** once at the end so the last line runs.
-4. If paste doesn't work, type it. Short forms: `int g0/0.10`, `enc dot 10`, `sw mo acc`, `sw acc vl 10`, `sw mo tr`.
-5. If the CLI gets stuck, press **Ctrl+Shift+6** (same on Windows and Mac).
-6. Screenshots: **Win+Shift+S** on Windows (Mac: Cmd+Shift+4). Save the .pkt often with **Ctrl+S** (Mac: Cmd+S).
+📸 Take one screenshot of a PC's IP Configuration window (shows IP, /25 mask, gateway).
 
-These are the same configs as section 6, with the `!` comments removed so they paste cleanly. `write memory` at the end saves the config (same as `copy running-config startup-config`, without the extra prompt).
+### How to enter commands on the router
 
-### Step 4: Configure SW1 (VLANs, port ranges, trunk)
+1. Click Router0 → **CLI** tab.
+2. If you see `Would you like to enter the initial configuration dialog? [yes/no]:`, type **`no`** and press Enter. Press Enter again to get the `Router>` prompt.
+3. Copy the block, click in the CLI window and paste: **Ctrl+V on the Windows lab PC** (or right-click → Paste); Cmd+V on Mac. Press **Enter** once at the end so the last line runs.
+4. If paste doesn't work, type it. Short forms: `en`, `conf t`, `int g0/0`, `ip add ...`, `no shut`, `wr`.
+5. If the CLI gets stuck on "Translating...", press **Ctrl+Shift+6**.
+6. Screenshots: **Win+Shift+S** on Windows (Mac: Cmd+Shift+4). Save the .pkt often with **Ctrl+S**.
 
-```
-enable
-configure terminal
-hostname SW1
-no ip domain-lookup
-vlan 10
- name LAB-A
-vlan 20
- name LAB-B
-vlan 30
- name LAB-C
-vlan 40
- name LAB-D
- exit
-interface range fastEthernet0/1 - 5
- switchport mode access
- switchport access vlan 10
- exit
-interface range fastEthernet0/6 - 10
- switchport mode access
- switchport access vlan 20
- exit
-interface range fastEthernet0/11 - 15
- switchport mode access
- switchport access vlan 30
- exit
-interface range fastEthernet0/16 - 20
- switchport mode access
- switchport access vlan 40
- exit
-interface gigabitEthernet0/1
- switchport mode trunk
- end
-write memory
-```
+The switches need **no configuration**. They work out of the box.
 
-### Step 5: Configure R1 (sub-interfaces)
+### Step 4: Configure Router0
 
-R1 → CLI → `no` at the dialog → paste:
+Router0 → CLI → `no` at the dialog → paste:
 
 ```
 enable
 configure terminal
-hostname R1
-no ip domain-lookup
-interface gigabitEthernet0/0
- no ip address
- no shutdown
- exit
-interface gigabitEthernet0/0.10
- encapsulation dot1Q 10
- ip address 192.168.1.1 255.255.255.192
- exit
-interface gigabitEthernet0/0.20
- encapsulation dot1Q 20
- ip address 192.168.1.65 255.255.255.192
- exit
-interface gigabitEthernet0/0.30
- encapsulation dot1Q 30
- ip address 192.168.1.129 255.255.255.192
- exit
-interface gigabitEthernet0/0.40
- encapsulation dot1Q 40
- ip address 192.168.1.193 255.255.255.192
- end
+interface gigabitEthernet 0/0
+ip address 192.168.1.1 255.255.255.128
+no shutdown
+exit
+interface gigabitEthernet 0/1
+ip address 192.168.1.129 255.255.255.128
+no shutdown
+exit
+end
 write memory
 ```
 
-On each sub-interface `encapsulation dot1Q` must come **before** `ip address` (the block already has this order). The link to the router turns green.
+After `no shutdown`, the red triangles on the router links turn **green**. `write memory` saves the config (output: `Building configuration... [OK]`).
 
-If the examiner says "no VLANs", use Plan B in section 6.5.
+### Step 5: Verify on the router
+
+At the `Router#` prompt:
+
+```
+show ip interface brief
+show ip route
+```
+
+1. `show ip interface brief`: Gi0/0 = 192.168.1.1 **up/up**, Gi0/1 = 192.168.1.129 **up/up**. 📸
+2. `show ip route`: two **C** lines, **192.168.1.0/25** on Gi0/0 and **192.168.1.128/25** on Gi0/1, plus two **L** lines (the router's own IPs, /32). 📸
+
+Full expected outputs are in section 7.
+
+### Step 6: Test connectivity (pings)
+
+The class sheet says "PC1 → ping 192.168.1.3". But **192.168.1.3 is PC1 itself**, so that only pings itself. **Use PC0 as the source instead** (it tests PC0 → PC1 properly). If the examiner wants PC1 as the source, ping 192.168.1.2 (PC0) instead of .3.
+
+**PC0** → **Desktop** → **Command Prompt**:
+
+```
+ping 192.168.1.3
+ping 192.168.1.130
+ping 192.168.1.131
+```
+
+| Command | Goes to | Expected |
+|---|---|---|
+| `ping 192.168.1.3` | PC1, same subnet | 4 replies, **TTL=128** (no router crossed) |
+| `ping 192.168.1.130` | PC2, other subnet | replies, **TTL=127** (router crossed once). The **first one may say "Request timed out"**: that is ARP, just ping again |
+| `ping 192.168.1.131` | PC3, other subnet | replies, **TTL=127** |
+
+📸 Screenshot the Command Prompt showing TTL=128 and TTL=127 together.
+
+Optional extras if time permits: `ping 192.168.1.1` (own gateway, TTL=255) and `tracert 192.168.1.131` (2 hops: 192.168.1.1, then 192.168.1.131).
+
+Save the .pkt file (Ctrl+S).
 
 ### Sample inputs (what to test)
 
-Connectivity, from **PC-A1** → Desktop → Command Prompt:
+From **PC0** → Desktop → Command Prompt:
 
 | Type | What it tests | Expected result |
 |---|---|---|
-| `ping 192.168.1.3` | PC-A2, same subnet | replies, **TTL=128** (no router) |
-| `ping 192.168.1.1` | own gateway | replies, TTL=255 |
-| `ping 192.168.1.66` | PC-B1, Lab B | replies, **TTL=127** (first may time out: ARP) |
-| `ping 192.168.1.130` | PC-C1, Lab C | replies, TTL=127 |
-| `ping 192.168.1.194` | PC-D1, Lab D | replies, TTL=127 |
-| `tracert 192.168.1.194` | path to Lab D | 2 hops: 192.168.1.1, then 192.168.1.194 |
-| `ping 192.168.1.63` | Lab A broadcast | replies from devices in Lab A only (PT behaviour) |
+| `ping 192.168.1.3` | PC1, same subnet | replies, **TTL=128** |
+| `ping 192.168.1.1` | own gateway (Gi0/0) | replies, TTL=255 |
+| `ping 192.168.1.129` | router's other port | replies, TTL=255 |
+| `ping 192.168.1.130` | PC2, Subnet 2 | replies, **TTL=127** (first may time out: ARP) |
+| `ping 192.168.1.131` | PC3, Subnet 2 | replies, TTL=127 |
+| `tracert 192.168.1.131` | path to PC3 | 2 hops: 192.168.1.1, then 192.168.1.131 |
 
-On the devices (`#` prompt):
+On Router0 (`Router#` prompt):
 
-| On | Type | Expected result |
-|---|---|---|
-| R1 | `show ip interface brief` | Gi0/0 and Gi0/0.10, .20, .30, .40 all **up / up** |
-| R1 | `show ip route` | four C lines: 192.168.1.0/26, .64/26, .128/26, .192/26 |
-| SW1 | `show vlan brief` | VLANs 10, 20, 30, 40 with their port ranges |
-| SW1 | `show interfaces trunk` | Gi0/1 trunking, 802.1q, VLANs 1,10,20,30,40 active |
-
-Break-it tests (do one, note the result, **restore**, then the next):
-
-| # | Change | Then type | Expected |
-|---|---|---|---|
-| 1 | PC-B1 mask → 255.255.255.0 | on PC-B1: `ping 192.168.1.2` | **fails** (thinks .2 is local, ARPs inside VLAN 20) |
-| 2 | PC-A2 IP → 192.168.1.40, mask → 255.255.255.224 | on PC-A2: `ping 192.168.1.2` | fails (gateway .1 is outside its /27) |
-| 3 | PC-A1 gateway → 192.168.1.65 | on PC-A1: `ping 192.168.1.3`, then `ping 192.168.1.66` | same subnet **works**, other subnet **fails** |
-| 4 | PC-D1 IP → 192.168.1.192 (or .255) | (try to apply the IP) | PT shows an error, or pings fail: network/broadcast can't be a host |
-| 5 | PC-C1 IP → 192.168.1.70, gateway stays .129 | on PC-C1: `ping 192.168.1.129` | fails: IP and VLAN/gateway don't match |
-| 6 | none | on PC-A1: `ping 192.168.1.127` (Lab B broadcast) | timeouts or only the router replies: router doesn't forward broadcasts |
-
-### Step 6: Verify
-
-1. R1# `show ip interface brief`. 📸 All sub-interfaces up/up with the four gateway IPs.
-2. R1# `show ip route`. 📸 Four /26 networks: the subnet table, live in the router.
-3. SW1# `show vlan brief`. 📸 Port ranges in VLANs 10 to 40.
-4. SW1# `show interfaces trunk`. 📸 Gi0/1 trunking.
-5. PC-A1 → `ping 192.168.1.3` then `ping 192.168.1.194`. 📸 TTL=128 vs TTL=127.
-6. PC-A1 → `tracert 192.168.1.194`. 📸 2 hops.
+| Type | Expected result |
+|---|---|
+| `show ip interface brief` | Gi0/0 192.168.1.1 and Gi0/1 192.168.1.129, both **up / up** |
+| `show ip route` | C 192.168.1.0/25, C 192.168.1.128/25, plus L .1/32 and L .129/32 |
 
 ### Step 7: Test the addressing scheme (break it on purpose)
 
-Run the 6 break-it tests from the Sample inputs table. 📸 each failure. Restore the correct value after each test. Make a small table in your journal: Test, Change made, Command, Result, Reason. Full explanation of each test is in section 7.1.
+This is the "test IP addressing schemes" part of the aim. Do one test, note the result, **put the correct value back**, then do the next.
+
+| # | Change | Then type | Expected |
+|---|---|---|---|
+| 1 | **PC2 mask → 255.255.255.0** | on PC2: `ping 192.168.1.2` | **fails**. PC2 now thinks .2 is in its own network, so it doesn't send to the router |
+| 2 | **PC0 gateway → 192.168.1.129** | on PC0: `ping 192.168.1.3`, then `ping 192.168.1.130` | same subnet **works**, other subnet **fails** |
+| 3 | **PC1 IP → 192.168.1.127** (or PC3 IP → 192.168.1.128) | try to apply it | PT shows an **error**: that is a broadcast / network address, not a host address |
+| 4 | **PC1 IP → 192.168.1.140**, gateway stays .1 | on PC1: `ping 192.168.1.1` | **fails**: .140 belongs to Subnet 2, but PC1 is plugged into the Subnet 1 side |
+| 5 | none | on PC0: `ping 192.168.1.255` (Subnet 2 broadcast) | timeouts: the **router does not forward broadcasts** |
+
+📸 Screenshot each failure. Make a small table in your journal: Test, Change made, Command, Result, Reason. Full explanation of each test is in section 7.2.
+
+### Only if the examiner asks: 4 subnets (/26)
+
+The class solution uses 2 subnets. If the examiner says "make 4 subnets":
+
+- Borrow **2 bits** → 2^2 = **4 subnets**. Host bits left = 6 → 2^6 − 2 = **62 hosts** each.
+- Prefix **/26**, mask **255.255.255.192** (1100 0000 = 192). Block size = 256 − 192 = **64**.
+
+| Subnet | Network | Usable range | Broadcast |
+|---|---|---|---|
+| 1 | 192.168.1.0 | .1 – .62 | .63 |
+| 2 | 192.168.1.64 | .65 – .126 | .127 |
+| 3 | 192.168.1.128 | .129 – .190 | .191 |
+| 4 | 192.168.1.192 | .193 – .254 | .255 |
+
+What changes in the lab: every mask becomes **255.255.255.192**, and each subnet needs its own router port as gateway (first usable IP: .1, .65, .129, .193). The 2911 has only **3** Gigabit ports, so for 4 subnets you need either **another router**, or **router-on-a-stick** (one router port split into sub-interfaces, with VLANs on the switch). Just explain this; you don't need to build it unless asked.
+
+Quick check with the /25 PCs: PC0 .2 and PC1 .3 would still be in subnet 1, PC2 .130 and PC3 .131 in subnet 3, so only the mask and router mask would change for a 2-switch version.
 
 ### What to say to the examiner
 
-> "I was given 192.168.1.0/24 and needed four subnets. 2 to the power 2 is 4, so I borrowed 2 bits: the mask became /26, 255.255.255.192, with block size 64 and 62 usable hosts per subnet. The networks are .0, .64, .128 and .192. Each lab is a VLAN on the switch, and the router uses router-on-a-stick: one trunk cable and one sub-interface per VLAN with `encapsulation dot1Q`, and its IP is the first host, which is the gateway. Ping inside a lab gives TTL 128; to another lab it gives TTL 127, so the router routed it. Then I tested the scheme by breaking it: a wrong mask makes the PC think a remote host is local, a wrong gateway means local works but remote fails, and network or broadcast addresses can't be given to a host."
+> "I was given 192.168.1.0/24 and needed two subnets. I borrowed 1 bit from the host part, so 2 to the power 1 gives 2 subnets, and 7 host bits are left, so 2 to the power 7 minus 2 gives 126 usable hosts in each. The new mask is /25, which is 255.255.255.128, and the block size is 128. So subnet 1 is 192.168.1.0 to .127 and subnet 2 is .128 to .255. Each subnet has its own switch, and the router's two ports are the gateways: .1 and .129. Ping inside a subnet gives TTL 128, and to the other subnet it gives TTL 127, because the router took one off. Then I tested the scheme: a wrong mask makes the PC think a remote host is local, a wrong gateway means local works but remote fails, and the network and broadcast addresses can't be given to a PC."
 
 ### If something goes wrong
 
 | Problem | Fix |
 |---|---|
-| Nothing works across subnets, Gi0/0 shows admin down | Forgot `no shutdown` on physical Gi0/0. `int g0/0`, `no shutdown`. |
-| `% Configuring IP routing on a LAN subinterface is only allowed if...` | `ip address` typed before `encapsulation dot1Q`. Do encapsulation first. |
-| One lab can't reach anything | Its ports in the wrong VLAN, or VLAN number ≠ dot1Q number. `show vlan brief` and compare with the router. |
-| Same-lab works, all other labs fail | SW1 Gi0/1 not a trunk. `switchport mode trunk`. |
-| Pings fail right after typing IPs | Mask auto-filled as 255.255.255.0. Change to 255.255.255.192. |
-| Ping to gateway fails | Gateway typo, or gateway not in the PC's subnet. Gateway = first host of that subnet. |
-| First ping times out | ARP. Ping again. |
-| CLI freezes on "Translating..." | Typo treated as hostname. Ctrl+Shift+6. `no ip domain-lookup` prevents it. |
+| Router links still red | Forgot `no shutdown`. `conf t`, `int g0/0`, `no shutdown` (same for g0/1). |
+| Switch-to-PC dots still orange | Wait 30 seconds. Or click the fast-forward (Fast Forward Time) button at the bottom. |
+| Cable on wrong router port | Check with `show ip interface brief`: the IP must be on the port whose cable goes to that side. Delete the cable and redo it. |
+| Same subnet works, other subnet fails | Wrong gateway on the PC, or wrong mask (still 255.255.255.0). Check with `ipconfig` on the PC. |
+| Pings fail right after typing IPs | Mask auto-filled as 255.255.255.0. Change to **255.255.255.128**. |
+| First ping times out | ARP is finding the MAC address. Ping again. |
+| `% Invalid input detected` | Typo. Check spelling, or use short forms (`int g0/0`). |
+| `% ... overlaps with GigabitEthernet0/0` | Both ports given addresses in the same subnet. Gi0/1 must be .129 with /25 mask. |
+| CLI freezes on "Translating..." | Typo treated as a hostname. Press **Ctrl+Shift+6**. |
 | Setup dialog on router | Fresh router. Type `no`. |
-| A break-it test still "works" | You didn't change the value, or forgot to restore the previous test. Check `ipconfig`. |
-| Pasted block ran only partly / drops lines | PT's CLI can't keep up with long pastes. Paste smaller chunks (one VLAN or one sub-interface at a time) with Ctrl+V (Mac: Cmd+V). Check with `show running-config`. |
-| PT asks you to log in to Cisco NetAcad on startup | Use "Guest login" / skip if offered, or log in with your NetAcad account. Ask the lab assistant if neither works. |
-| Need to do the subnet maths on the PC | Windows: Calculator → menu → **Programmer** mode shows binary (Mac: Calculator → View → Programmer). Writing it on paper is faster in the exam. |
-
-Save the .pkt file at the end (File → Save, or Ctrl+S; Mac: Cmd+S).
+| A break-it test still "works" | You didn't change the value, or didn't restore the earlier test. Check `ipconfig`. |
+| PT asks for NetAcad login on startup | Use "Guest login" if offered, or log in with your NetAcad account. Ask the lab assistant if neither works. |
+| Need binary on the PC | Windows: Calculator → menu → **Programmer** mode. Paper is faster in the exam. |
 
 ---
 
 ## 3. Important points / likely questions for this practical
 
-- **How many bits borrowed and why?** I borrowed **2 bits from the host part, because 2 bits give 2² = 4 combinations**, which means 4 subnets. One bit would give only 2.
-- **New mask, block size, hosts?** The mask becomes **/26 = 255.255.255.192**. Each subnet has **64 addresses (the block size)**, and **62 can be given to PCs**.
-- **Why subtract 2?** In every subnet, **the first address is the network's own name (network address) and the last is the broadcast address** (send to everyone). Neither can be given to a PC, so 64 − 2 = 62.
-- **Network and broadcast of the subnet with 192.168.1.100/26?** Subnets go up in steps of 64: 0, 64, 128, 192. **100 falls in the one starting at 64**, so the **network is .64** and the **broadcast is .127** (one less than the next subnet, 128).
-- **How does a PC decide local or remote?** It **applies its own mask to its own IP and to the destination IP** (a bit-by-bit AND) and compares the network parts. **Same = local**, so it finds the MAC with ARP and sends directly. **Different = remote**, so it sends to the gateway.
-- **Wrong mask vs wrong gateway?** With a **wrong mask the PC makes the wrong local/remote decision**, so it may try to reach a remote PC directly and fail. With a **wrong gateway, PCs in the same subnet still work, but other subnets fail**.
-- **What is router-on-a-stick?** It's when **one physical router port is split into several virtual ports (sub-interfaces), one per VLAN**, all over a single cable to the switch. Each sub-interface is the gateway of one VLAN.
-- **What does `encapsulation dot1Q 10` mean?** It tells the sub-interface: **"handle frames that carry the VLAN 10 tag"**. dot1Q (802.1Q) is the standard for adding a small VLAN number tag to each frame on a trunk cable.
-- **Why TTL 128 in a lab and 127 across labs?** TTL starts at 128 and **every router takes 1 off**. Inside a lab no router is crossed, so it stays 128. Across labs the packet goes through R1 once, so it becomes 127.
-- **How many broadcast domains?** **Four, one per subnet (VLAN).** A broadcast domain is the area a "message to everyone" reaches, and routers don't pass broadcasts from one subnet to another.
-
+- **How many bits borrowed and why?** I borrowed **1 bit, because 1 bit gives 2^1 = 2 combinations** (0 and 1), which means 2 subnets.
+- **New mask, block size, hosts?** The mask becomes **/25 = 255.255.255.128**. Each subnet has **128 addresses (the block size)**, and **126 can be given to devices**.
+- **Why subtract 2?** In every subnet **the first address is the network's own name (network address) and the last is the broadcast address** (send to everyone). Neither can be given to a PC, so 128 − 2 = 126.
+- **Which subnet is 192.168.1.200 in?** Subnets start every 128: 0 and 128. **200 is 128 or more, so it is in Subnet 2** (network .128, broadcast .255).
+- **How does a PC decide local or remote?** It **applies its own mask to its own IP and to the destination IP** and compares the network parts. **Same = local**, so it sends directly (finding the MAC with ARP). **Different = remote**, so it sends to the gateway.
+- **Wrong mask vs wrong gateway?** With a **wrong mask the PC makes the wrong local/remote decision**. With a **wrong gateway, PCs in the same subnet still work, but the other subnet fails**.
+- **Why TTL 128 vs 127?** TTL starts at 128 on the PC and **every router takes 1 off**. Same subnet: no router, stays 128. Other subnet: through Router0 once, becomes 127.
+- **How many broadcast domains?** **Two, one per subnet.** The router does not pass broadcasts from one side to the other.
+- **Why does each router port need a different subnet?** A router **joins different networks**. Two ports in the same subnet would overlap, and IOS refuses it.
+- **Why no switch config?** The 2960 works **out of the box**: all ports are in VLAN 1, so it just forwards frames by MAC address.
 
 ---
 
 ## 4. The idea in plain English
 
-The college gives your department one network, **192.168.1.0/24** (256 addresses), but you have four labs: A, B, C and D. If all four labs share one /24, every broadcast (ARP, DHCP...) from any PC is heard by every PC in all four labs, and anybody can reach anybody directly. You'd rather give each lab its own small network. So you **subnet**: you cut the /24 into four equal pieces of 64 addresses each, a /26 per lab.
+You are given one network, **192.168.1.0/24**, which is 256 addresses. But you have two groups of PCs (say two labs), and you want each group in its own network. If everyone shared one network, every broadcast (like ARP) from any PC would reach every PC. So you **subnet**: you cut the /24 into two equal halves of 128 addresses each. Each half is a /25.
 
-Now each lab is a separate network, and separate networks need a **router** between them. A 2911 router has only three Gigabit ports, and we need four gateways. The neat trick is **router-on-a-stick**: one cable from the router to the switch, and that one physical port is split into four **sub-interfaces** (Gi0/0.10, .20, .30, .40), one per lab. On the switch, each lab's ports go into their own VLAN (10, 20, 30, 40), and the cable to the router is a **trunk** that carries all four VLANs, each frame tagged with its VLAN number (802.1Q). The router reads the tag, knows which lab the frame came from, routes it, and sends it back down the same cable tagged for the destination lab.
+- Left half: **192.168.1.0 to 192.168.1.127** (Subnet 1, Switch0, PC0 and PC1).
+- Right half: **192.168.1.128 to 192.168.1.255** (Subnet 2, Switch1, PC2 and PC3).
 
-Once it works, we **test the addressing scheme** by breaking it on purpose: give a PC the wrong mask, the wrong gateway, try to use a network or broadcast address as a host, ping a broadcast address. Each failure teaches why the numbers in the subnet table matter.
+Two different networks can't talk directly. They need a **router** in between. Router0 has one port in each subnet. That port's IP is the **gateway** for the PCs on that side. When PC0 wants PC2, PC0 sees "PC2 is not in my subnet", sends the packet to its gateway .1, and the router forwards it out of the other port to PC2.
+
+After it works, we **test the addressing scheme** by breaking it on purpose: wrong mask, wrong gateway, using the network or broadcast address as a PC's IP. Each failure shows why the numbers in the subnet table matter.
 
 ```
-                                 R1 (2911)
-                        Gi0/0 (no IP, just "no shutdown")
-                          |  Gi0/0.10  192.168.1.1   /26  (VLAN 10)
-                          |  Gi0/0.20  192.168.1.65  /26  (VLAN 20)
-                          |  Gi0/0.30  192.168.1.129 /26  (VLAN 30)
-                          |  Gi0/0.40  192.168.1.193 /26  (VLAN 40)
-                          |
-                          |  ONE straight-through cable = TRUNK (all 4 VLANs, tagged)
-                          |
-                        Gi0/1
-        +----------------------------------------------------+
-        |                    SW1 (2960-24TT)                 |
-        |  Fa0/1-5      Fa0/6-10      Fa0/11-15     Fa0/16-20 |
-        |  VLAN 10      VLAN 20       VLAN 30       VLAN 40   |
-        +----------------------------------------------------+
-           |     |         |              |             |
-         PC-A1 PC-A2     PC-B1          PC-C1         PC-D1
-          .2    .3        .66            .130          .194
-        Lab A (.0/26)   Lab B (.64/26) Lab C (.128/26) Lab D (.192/26)
+                          Router0 (2911)
+               Gi0/0 192.168.1.1   Gi0/1 192.168.1.129
+                   /25    |               |    /25
+                          |               |
+                     Gi0/1|               |Gi0/1
+                  +---------+           +---------+
+                  | Switch0 |           | Switch1 |
+                  +---------+           +---------+
+                 Fa0/1   Fa0/2         Fa0/1   Fa0/2
+                   |       |             |       |
+                  PC0     PC1           PC2     PC3
+                  .2      .3            .130    .131
+                gw .1   gw .1         gw .129  gw .129
+
+          Subnet 1: 192.168.1.0/25     Subnet 2: 192.168.1.128/25
+          hosts .1 - .126              hosts .129 - .254
+          broadcast .127               broadcast .255
 ```
 
 ---
@@ -285,37 +302,51 @@ Once it works, we **test the addressing scheme** by breaking it on purpose: give
 
 ### 5.1 The subnetting recipe (same method as notes/05-all-the-maths.md §4.3)
 
-1. **Subnets needed → borrow s bits** where 2^s ≥ subnets.
-2. **Hosts needed → keep h host bits** where 2^h − 2 ≥ hosts.
-3. New prefix = default + s. Write the mask. **Block size = 2^h**. Subnets start at 0, block, 2×block...
-4. **Subnet k** (counting from 0) starts at **k × block**. **j-th host** = subnet start + j. **Last host** = next subnet start − 2. **Broadcast** = next subnet start − 1.
+1. **Subnets needed → borrow s bits** so that 2^s ≥ subnets.
+2. **Host bits left h** = 32 − new prefix. **Usable hosts = 2^h − 2.**
+3. **New prefix** = old prefix + s. Write the mask.
+4. **Block size ("magic number") = 256 − the interesting mask octet** (the octet that is not 255 or 0). Same as 2^h when the change is in the last octet.
+5. Subnets start at 0, block, 2 × block, ...
+6. For each subnet: **network** = its start. **First host** = start + 1. **Broadcast** = next start − 1. **Last host** = broadcast − 1.
 
-Why −2 hosts: host bits all 0 = network address, host bits all 1 = broadcast address. Neither can be given to a PC.
+Why −2: host bits all 0 = network address, host bits all 1 = broadcast address. Neither can go on a PC.
 
-### 5.2 Our problem: 192.168.1.0/24 into 4 subnets
+### 5.2 Our problem: 192.168.1.0/24 into 2 subnets
 
-- 4 subnets → 2^2 = 4 → **borrow s = 2 bits**.
-- New prefix = 24 + 2 = **/26**. Host bits h = 32 − 26 = 6.
-- Mask: last octet has 2 ones = 1100 0000 = 128 + 64 = **192** → **255.255.255.192**.
-- **Block size = 2^6 = 64**. Usable hosts per subnet = 64 − 2 = **62**.
-- Subnets start at 0, 64, 128, 192.
+- 2 subnets → 2^1 = 2 → **borrow 1 bit**.
+- New prefix = 24 + 1 = **/25**. Host bits = 32 − 25 = 7.
+- Mask last octet = 1000 0000 = **128** → **255.255.255.128**.
+- Magic number = 256 − 128 = **128**. Usable hosts = 2^7 − 2 = **126**.
+- Subnets start at **0** and **128**.
 
-| Subnet | Network address | First host (gateway) | Last host | Broadcast | Mask | Usable |
-|---|---|---|---|---|---|---|
-| 0 (Lab A, VLAN 10) | 192.168.1.0 | 192.168.1.1 | 192.168.1.62 | 192.168.1.63 | 255.255.255.192 | 62 |
-| 1 (Lab B, VLAN 20) | 192.168.1.64 | 192.168.1.65 | 192.168.1.126 | 192.168.1.127 | 255.255.255.192 | 62 |
-| 2 (Lab C, VLAN 30) | 192.168.1.128 | 192.168.1.129 | 192.168.1.190 | 192.168.1.191 | 255.255.255.192 | 62 |
-| 3 (Lab D, VLAN 40) | 192.168.1.192 | 192.168.1.193 | 192.168.1.254 | 192.168.1.255 | 255.255.255.192 | 62 |
+| Subnet | Network | First host (gateway) | Last host | Broadcast | Usable |
+|---|---|---|---|---|---|
+| 1 | 192.168.1.0 | 192.168.1.1 | 192.168.1.126 | 192.168.1.127 | 126 |
+| 2 | 192.168.1.128 | 192.168.1.129 | 192.168.1.254 | 192.168.1.255 | 126 |
 
-Check: last host of subnet 1 = next start (128) − 2 = 126 ✓, broadcast = 128 − 1 = 127 ✓.
+### 5.3 How to find network / broadcast / range for any IP
 
-**Binary check (the AND method):** which subnet is 192.168.1.150 in? 150 = 1001 0110. AND with 1100 0000 → 1000 0000 = 128 → it's in subnet 2 (192.168.1.128/26). Faster: 150 rounded down to a multiple of 64 = 128.
+Example: **192.168.1.200/25**.
+1. Mask octet = 128, magic number = 256 − 128 = 128.
+2. Round 200 **down** to a multiple of 128 → **128**. So network = 192.168.1.128.
+3. Next network = 128 + 128 = 256 (past the end), so broadcast = 256 − 1 = **255**.
+4. Usable range = **.129 to .254**.
 
-**Wildcard for this mask** (if asked, e.g. for OSPF/ACL): 255 − 192 = 63 → 0.0.0.63.
+**Binary (AND) method**, same answer: 200 = 1100 1000. AND with 1000 0000 → 1000 0000 = 128. Network = 192.168.1.128.
 
-### 5.3 Short VLSM example (unequal sizes)
+### 5.4 CIDR notation
 
-Same 192.168.1.0/24 but the needs are: Lab A 100 hosts, Lab B 50, Lab C 20, plus one router-to-router link (2 hosts). **Recipe: sort biggest first, give each the smallest power-of-2 block that fits hosts + 2, place back-to-back.**
+CIDR writes the mask as **/number of network bits**. /24 = 255.255.255.0, /25 = 255.255.255.128, /26 = 255.255.255.192, /27 = .224, /28 = .240, /29 = .248, /30 = .252. It also means masks are no longer stuck to the old class A/B/C sizes.
+
+Wildcard for /25 (used in OSPF/ACL commands): 255 − 128 = 127 → **0.0.0.127**.
+
+### 5.5 What a PC does with its mask (needed for the break-it tests)
+
+Before sending, a PC ANDs its own IP and the destination IP with **its own mask**. Same result → "local, find the MAC with ARP and send directly". Different → "remote, send to my gateway". A wrong mask makes the PC take the wrong decision.
+
+### 5.6 Short VLSM example (unequal sizes)
+
+Same 192.168.1.0/24, but needs are: Lab A 100 hosts, Lab B 50, Lab C 20, plus one router-to-router link (2 hosts). **Recipe: biggest first, give each the smallest block that fits hosts + 2, place back-to-back.**
 
 | Need | Hosts + 2 | Block | Prefix / mask | Network | Usable range | Broadcast |
 |---|---|---|---|---|---|---|
@@ -324,268 +355,161 @@ Same 192.168.1.0/24 but the needs are: Lab A 100 hosts, Lab B 50, Lab C 20, plus
 | Lab C, 20 | 22 | 32 | /27 · 255.255.255.224 | 192.168.1.192 | .193 – .222 | .223 |
 | Link, 2 | 4 | 4 | /30 · 255.255.255.252 | 192.168.1.224 | .225 – .226 | .227 |
 
-Used 128 + 64 + 32 + 4 = 228 of 256; .228 to .255 is free for later. With equal /26 subnets (FLSM) Lab A's 100 hosts would not fit (max 62), so VLSM is what makes it possible. Prefix trick: block 2^k → prefix 32 − k.
-
-### 5.4 Router-on-a-stick in two sentences
-
-The switch port to the router is a **trunk** (carries many VLANs, each frame tagged with an 802.1Q VLAN ID). The router port has one **sub-interface per VLAN**; `encapsulation dot1Q <vlan>` tells it which tag belongs to that sub-interface, and the sub-interface's IP is that VLAN's gateway.
-
-### 5.5 What a host does with its mask (needed for the "wrong mask" tests)
-
-Before sending, a PC ANDs its own IP and the destination IP with **its own mask**. Same result → "local, ARP for it directly". Different → "remote, send to my gateway". A wrong mask makes the PC take the wrong decision.
-
 ---
 
 ## 6. Solution
 
 ### 6.1 IP plan
 
-| Device | Interface / port | VLAN | IP | Mask | Gateway |
+| Device | Interface | IP | Mask | Gateway | Connected to |
 |---|---|---|---|---|---|
-| R1 | Gi0/0 | (trunk) | none | | |
-| R1 | Gi0/0.10 | 10 | 192.168.1.1 | 255.255.255.192 | |
-| R1 | Gi0/0.20 | 20 | 192.168.1.65 | 255.255.255.192 | |
-| R1 | Gi0/0.30 | 30 | 192.168.1.129 | 255.255.255.192 | |
-| R1 | Gi0/0.40 | 40 | 192.168.1.193 | 255.255.255.192 | |
-| SW1 | Gi0/1 → R1 Gi0/0 | trunk | | | |
-| PC-A1 | SW1 Fa0/1 | 10 | 192.168.1.2 | 255.255.255.192 | 192.168.1.1 |
-| PC-A2 | SW1 Fa0/2 | 10 | 192.168.1.3 | 255.255.255.192 | 192.168.1.1 |
-| PC-B1 | SW1 Fa0/6 | 20 | 192.168.1.66 | 255.255.255.192 | 192.168.1.65 |
-| PC-C1 | SW1 Fa0/11 | 30 | 192.168.1.130 | 255.255.255.192 | 192.168.1.129 |
-| PC-D1 | SW1 Fa0/16 | 40 | 192.168.1.194 | 255.255.255.192 | 192.168.1.193 |
+| Router0 | Gi0/0 | 192.168.1.1 | 255.255.255.128 | | Switch0 Gi0/1 |
+| Router0 | Gi0/1 | 192.168.1.129 | 255.255.255.128 | | Switch1 Gi0/1 |
+| PC0 | Fa0 | 192.168.1.2 | 255.255.255.128 | 192.168.1.1 | Switch0 Fa0/1 |
+| PC1 | Fa0 | 192.168.1.3 | 255.255.255.128 | 192.168.1.1 | Switch0 Fa0/2 |
+| PC2 | Fa0 | 192.168.1.130 | 255.255.255.128 | 192.168.1.129 | Switch1 Fa0/1 |
+| PC3 | Fa0 | 192.168.1.131 | 255.255.255.128 | 192.168.1.129 | Switch1 Fa0/2 |
 
-Five PCs is the minimum that shows everything (two in Lab A to test same-subnet traffic). Add more if you have time; any free port in the lab's port range works.
+Switch0 and Switch1: no configuration.
 
-### 6.2 Build steps
-
-1. Drag one **2911** (R1), one **2960** (SW1), five **PC**s. Rename them as in the table.
-2. **Copper Straight-Through** for everything:
-   - SW1 **Gi0/1** → R1 **Gi0/0**
-   - PC-A1 → Fa0/1, PC-A2 → Fa0/2, PC-B1 → Fa0/6, PC-C1 → Fa0/11, PC-D1 → Fa0/16
-3. Set each PC's IP, **mask 255.255.255.192** (type it! PT auto-fills 255.255.255.0 for 192.168.x, which is wrong here) and gateway.
-4. R1 CLI: `no` to the setup dialog, paste the R1 block. SW1 CLI: paste the SW1 block.
-
-### 6.3 SW1
+### 6.2 Router0 (with comments)
 
 ```
-enable
-configure terminal
-hostname SW1
-no ip domain-lookup
-vlan 10                                       ! create a VLAN per lab
- name LAB-A
-vlan 20
- name LAB-B
-vlan 30
- name LAB-C
-vlan 40
- name LAB-D
- exit
-interface range fastEthernet0/1 - 5           ! Lab A ports
- switchport mode access                       ! end-device port
- switchport access vlan 10                    ! belongs to VLAN 10
- exit
-interface range fastEthernet0/6 - 10          ! Lab B ports
- switchport mode access
- switchport access vlan 20
- exit
-interface range fastEthernet0/11 - 15         ! Lab C ports
- switchport mode access
- switchport access vlan 30
- exit
-interface range fastEthernet0/16 - 20         ! Lab D ports
- switchport mode access
- switchport access vlan 40
- exit
-interface gigabitEthernet0/1                  ! link to the router
- switchport mode trunk                        ! carry all VLANs, 802.1Q tagged
- end
-copy running-config startup-config
+enable                                         ! go to privileged mode (Router#)
+configure terminal                             ! go to global config mode
+interface gigabitEthernet 0/0                  ! port facing Switch0 (Subnet 1)
+ip address 192.168.1.1 255.255.255.128         ! first usable IP of Subnet 1 = gateway
+no shutdown                                    ! router ports are off by default
+exit
+interface gigabitEthernet 0/1                  ! port facing Switch1 (Subnet 2)
+ip address 192.168.1.129 255.255.255.128       ! first usable IP of Subnet 2 = gateway
+no shutdown
+exit
+end                                            ! back to Router#
+write memory                                   ! save running-config to startup-config
 ```
 
-### 6.4 R1
-
-```
-enable
-configure terminal
-hostname R1
-no ip domain-lookup
-interface gigabitEthernet0/0
- no ip address                                ! physical port gets no IP
- no shutdown                                  ! but must be up (sub-interfaces follow it)
- exit
-interface gigabitEthernet0/0.10               ! sub-interface for Lab A
- encapsulation dot1Q 10                       ! frames tagged VLAN 10 belong here
- ip address 192.168.1.1 255.255.255.192       ! Lab A gateway (first host of subnet 0)
- exit
-interface gigabitEthernet0/0.20               ! Lab B
- encapsulation dot1Q 20
- ip address 192.168.1.65 255.255.255.192
- exit
-interface gigabitEthernet0/0.30               ! Lab C
- encapsulation dot1Q 30
- ip address 192.168.1.129 255.255.255.192
- exit
-interface gigabitEthernet0/0.40               ! Lab D
- encapsulation dot1Q 40
- ip address 192.168.1.193 255.255.255.192
- end
-copy running-config startup-config
-```
-
-`encapsulation dot1Q` must come **before** `ip address` on a sub-interface, otherwise IOS refuses the IP.
-
-### 6.5 Plan B (if the examiner says "no VLANs, use physical ports")
-
-The 2911 has three Gi ports, so put **three** of the four subnets on physical ports, one switch each, and keep subnet 3 as "reserved for future growth":
-
-```
-interface gigabitEthernet0/0
- ip address 192.168.1.1 255.255.255.192
- no shutdown
-interface gigabitEthernet0/1
- ip address 192.168.1.65 255.255.255.192
- no shutdown
-interface gigabitEthernet0/2
- ip address 192.168.1.129 255.255.255.192
- no shutdown
-```
-
-Switches need no config. Everything else (PC IPs, tests) is the same. Mention that all four can be used with router-on-a-stick or a second router.
+The router does not need any routing protocol here: both subnets are **directly connected**, so the router already knows them.
 
 ---
 
 ## 7. Verify
 
-**R1# show ip interface brief**
+### 7.1 Expected outputs
+
+**Router# show ip interface brief**
 ```
 Interface              IP-Address      OK? Method Status                Protocol
-GigabitEthernet0/0     unassigned      YES unset  up                    up
-GigabitEthernet0/0.10  192.168.1.1     YES manual up                    up
-GigabitEthernet0/0.20  192.168.1.65    YES manual up                    up
-GigabitEthernet0/0.30  192.168.1.129   YES manual up                    up
-GigabitEthernet0/0.40  192.168.1.193   YES manual up                    up
-GigabitEthernet0/1     unassigned      YES unset  administratively down down
+GigabitEthernet0/0     192.168.1.1     YES manual up                    up
+GigabitEthernet0/1     192.168.1.129   YES manual up                    up
 GigabitEthernet0/2     unassigned      YES unset  administratively down down
 Vlan1                  unassigned      YES unset  administratively down down
 ```
+Gi0/2 is down because we didn't use it. That's fine.
 
-**R1# show ip route**
+**Router# show ip route**
 ```
-     192.168.1.0/24 is variably subnetted, 8 subnets, 2 masks
-C       192.168.1.0/26 is directly connected, GigabitEthernet0/0.10
-L       192.168.1.1/32 is directly connected, GigabitEthernet0/0.10
-C       192.168.1.64/26 is directly connected, GigabitEthernet0/0.20
-L       192.168.1.65/32 is directly connected, GigabitEthernet0/0.20
-C       192.168.1.128/26 is directly connected, GigabitEthernet0/0.30
-L       192.168.1.129/32 is directly connected, GigabitEthernet0/0.30
-C       192.168.1.192/26 is directly connected, GigabitEthernet0/0.40
-L       192.168.1.193/32 is directly connected, GigabitEthernet0/0.40
+Codes: L - local, C - connected, S - static, R - RIP, M - mobile, B - BGP
+       ...
+
+Gateway of last resort is not set
+
+     192.168.1.0/24 is variably subnetted, 4 subnets, 2 masks
+C       192.168.1.0/25 is directly connected, GigabitEthernet0/0
+L       192.168.1.1/32 is directly connected, GigabitEthernet0/0
+C       192.168.1.128/25 is directly connected, GigabitEthernet0/1
+L       192.168.1.129/32 is directly connected, GigabitEthernet0/1
 ```
-Four /26 networks: the subnet table, live in the router.
+**C** = a connected network (our two subnets). **L** = the router's own IP on that port (/32 means exactly one address). The two C lines are the subnet table, live in the router.
 
-**SW1# show vlan brief**
+**PC0 pings**
 ```
-VLAN Name                             Status    Ports
----- -------------------------------- --------- -------------------------------
-1    default                          active    Fa0/21, Fa0/22, Fa0/23, Fa0/24, Gi0/2
-10   LAB-A                            active    Fa0/1, Fa0/2, Fa0/3, Fa0/4, Fa0/5
-20   LAB-B                            active    Fa0/6, Fa0/7, Fa0/8, Fa0/9, Fa0/10
-30   LAB-C                            active    Fa0/11, Fa0/12, Fa0/13, Fa0/14, Fa0/15
-40   LAB-D                            active    Fa0/16, Fa0/17, Fa0/18, Fa0/19, Fa0/20
-1002 fddi-default                     active
-...
+C:\>ping 192.168.1.3
+
+Pinging 192.168.1.3 with 32 bytes of data:
+
+Reply from 192.168.1.3: bytes=32 time<1ms TTL=128
+Reply from 192.168.1.3: bytes=32 time<1ms TTL=128
+Reply from 192.168.1.3: bytes=32 time<1ms TTL=128
+Reply from 192.168.1.3: bytes=32 time<1ms TTL=128
+
+C:\>ping 192.168.1.130
+
+Pinging 192.168.1.130 with 32 bytes of data:
+
+Request timed out.
+Reply from 192.168.1.130: bytes=32 time<1ms TTL=127
+Reply from 192.168.1.130: bytes=32 time<1ms TTL=127
+Reply from 192.168.1.130: bytes=32 time<1ms TTL=127
 ```
-Gi0/1 is not listed under any VLAN because it is a trunk.
+The first "Request timed out" is ARP (the PC and router are finding MAC addresses). Ping again and all 4 replies come.
 
-**SW1# show interfaces trunk**
+**PC0 tracert 192.168.1.131**
 ```
-Port        Mode         Encapsulation  Status        Native vlan
-Gi0/1       on           802.1q         trunking      1
-
-Port        Vlans allowed on trunk
-Gi0/1       1-1005
-
-Port        Vlans allowed and active in management domain
-Gi0/1       1,10,20,30,40
-...
-```
-
-**Connectivity tests (from PC-A1):**
-
-| Test | Command | Expected |
-|---|---|---|
-| Same subnet | `ping 192.168.1.3` | Replies, **TTL=128** (no router) |
-| Own gateway | `ping 192.168.1.1` | Replies, TTL=255 (router's own reply) |
-| Other subnets | `ping 192.168.1.66`, `.130`, `.194` | Replies, **TTL=127** (one router) |
-| Path | `tracert 192.168.1.194` | 2 hops: 192.168.1.1 then 192.168.1.194 |
-
-```
-C:\>tracert 192.168.1.194
-
-Tracing route to 192.168.1.194 over a maximum of 30 hops:
+Tracing route to 192.168.1.131 over a maximum of 30 hops:
 
   1   0 ms      0 ms      0 ms      192.168.1.1
-  2   0 ms      0 ms      0 ms      192.168.1.194
+  2   0 ms      0 ms      0 ms      192.168.1.131
 
 Trace complete.
 ```
-Even though the packet went down and up the same cable, it was routed (hop 1 = the Lab A gateway).
 
-### 7.1 Testing the addressing scheme (break it on purpose)
+### 7.2 Testing the addressing scheme (break it on purpose)
 
 Do each test, note the result, then **restore the correct setting** before the next one.
 
-**Test 1: wrong mask (too big).** On PC-B1 (192.168.1.66) change mask to **255.255.255.0**.
-- `ping 192.168.1.2` (PC-A1) → **Request timed out**. PC-B1 now thinks .2 is in its own network (both are in 192.168.1.0/24 by its mask), so it ARPs for .2 directly inside VLAN 20. PC-A1 is in VLAN 10 and never hears the ARP.
-- `ping 192.168.1.65` (its gateway) → still works (same VLAN).
+**Test 1: wrong mask.** On PC2 (192.168.1.130) change mask to **255.255.255.0**.
+- `ping 192.168.1.2` (PC0) → **Request timed out**. With a /24 mask, PC2 thinks .2 is in its own network, so it tries to find .2 with ARP on its own switch instead of sending to the router. PC0 is on the other side and never hears it.
+- `ping 192.168.1.129` (its gateway) → still works.
 - Lesson: every host in a subnet must use the subnet's mask.
 
-**Test 2: wrong mask (too small).** On PC-A2 change IP to 192.168.1.40 and mask to **255.255.255.224** (/27, which covers only .32 to .63). Keep gateway 192.168.1.1.
-- `ping 192.168.1.2` (PC-A1, same real subnet) → fails or goes nowhere: PC-A2 thinks .2 is remote and tries to send it to gateway .1, but .1 is **outside** its /27, so it can't even reach its gateway. (Exact message in PT may be "Request timed out".)
-- Lesson: the gateway must be inside the host's own subnet as defined by its mask.
+**Test 2: wrong gateway.** Restore PC2. On PC0 set gateway to **192.168.1.129** (the other side's gateway).
+- `ping 192.168.1.3` (PC1, same subnet) → **works** (no gateway needed locally).
+- `ping 192.168.1.130` (PC2) → **fails**. PC0 tries to reach .129 on its own side, and nobody there has that address.
+- Lesson: the gateway must be the router IP **in your own subnet**. Wrong gateway = local works, remote fails.
 
-**Test 3: wrong gateway.** Restore PC-A2. On PC-A1 set gateway to **192.168.1.65** (Lab B's gateway).
-- `ping 192.168.1.3` (same subnet) → **works** (no gateway needed locally).
-- `ping 192.168.1.66` (other subnet) → **Request timed out**: PC-A1 ARPs for .65 inside VLAN 10, nobody answers.
-- Lesson: the gateway must be the router address in your own subnet. Wrong gateway = local works, remote fails. Classic exam symptom.
+**Test 3: network or broadcast address as a host.** Try PC1 IP **192.168.1.127** or PC3 IP **192.168.1.128**, mask /25.
+- PT shows an **error popup** (that address is the broadcast / network address of the subnet). If it ever accepts it, pings from that PC fail.
+- Lesson: only .1–.126 and .129–.254 are usable.
 
-**Test 4: a host using the network or broadcast address.** Try to set PC-D1's IP to **192.168.1.192** or **192.168.1.255** with mask /26.
-- PT normally rejects it with an error popup (network/broadcast addresses are not valid host addresses). If it accepts it, pings from that PC fail.
-- Lesson: only first host to last host are usable (62 per /26).
+**Test 4: IP from the wrong subnet.** Give PC1 **192.168.1.140** /25, gateway still .1, still on Switch0.
+- `ping 192.168.1.1` → **fails**. .140 belongs to Subnet 2, so its gateway .1 is not in its own subnet, and it is plugged into the Subnet 1 side anyway.
+- Lesson: the IP plan must match where the PC is physically connected.
 
-**Test 5: IP outside the subnet's range.** Give PC-C1 192.168.1.70 /26 (that's Lab B's range) but leave it plugged into a VLAN 30 port with gateway .129.
-- Ping anything → fails: its gateway .129 is not in its own subnet (.64/26), and the switch keeps it in VLAN 30 anyway.
-- Lesson: IP plan and physical/VLAN placement must agree.
+**Test 5: broadcasts stay inside.** From PC0: `ping 192.168.1.127` (own subnet broadcast).
+- In PT you usually see replies from devices on the Subnet 1 side (PC1, router .1). Then `ping 192.168.1.255` (Subnet 2 broadcast) → **timeouts**: the router does not forward broadcasts to the other subnet.
+- Lesson: broadcasts stay inside their subnet. That is a main reason to subnet.
 
-**Test 6: ping the subnet broadcast.** From PC-A1: `ping 192.168.1.63`.
-- In PT you will usually see replies from several devices in Lab A (PC-A2 and the router sub-interface .1), because the packet is delivered to everyone in that subnet. Real Windows PCs usually ignore broadcast pings, so on real hardware you might get no replies; that's normal.
-- Also try `ping 192.168.1.127` (Lab B's broadcast) from PC-A1: the router does not forward directed broadcasts by default (`no ip directed-broadcast`), so you get timeouts or only the router's reply.
-- Lesson: broadcasts stay inside their subnet. That's the whole point of subnetting.
-
-Write each test's result in a table in your record/journal: Test, Change made, Command, Result, Reason.
+Write each result in your journal table: Test, Change made, Command, Result, Reason.
 
 ---
 
 ## 8. Viva questions
 
-1. **What is subnetting and why do it?** Subnetting means **splitting one big network into smaller networks by borrowing some bits from the host part**. The main reason: **broadcasts stay inside each small subnet**, so there is less unwanted traffic and each lab is separated from the others for security.
-2. **How many bits did you borrow and why?** **2 bits, because 2 bits give 2² = 4 combinations** (00, 01, 10, 11), which is exactly the 4 subnets we needed.
-3. **What's the new mask?** **/26, which is 255.255.255.192.** The original /24 plus the 2 borrowed bits gives 26 network bits; in the last octet, 1100 0000 = 128 + 64 = 192.
-4. **Block size and hosts per subnet?** Each subnet has **64 addresses** (6 host bits left, 2⁶ = 64), and **62 usable hosts** after removing the network and broadcast addresses.
-5. **Why subtract 2?** Because in every subnet **the first address (all host bits 0) is the network address** and **the last address (all host bits 1) is the broadcast address**. Neither can be given to a PC.
-6. **What are the network and broadcast addresses of the subnet containing 192.168.1.100/26?** Subnets start every 64: 0, 64, 128, 192. **100 is in the subnet starting at 64**, so **network 192.168.1.64** and **broadcast 192.168.1.127** (next subnet 128 minus 1).
-7. **What is CIDR notation?** CIDR notation is **writing the mask as a slash and the number of network bits**, for example /26 instead of 255.255.255.192. It's shorter and lets you use any mask size, not just the old class A/B/C ones.
-8. **FLSM vs VLSM?** **FLSM: all subnets are the same size** (same mask). **VLSM: subnets of different sizes** cut from one block, giving each lab only as many addresses as it needs, so less is wasted. You always give out the biggest one first.
-9. **How does a host decide whether a destination is local or remote?** It **ANDs its own IP and the destination IP with its own mask** (keeps only the network part) and compares. **If they match, it's local** and the PC sends directly using ARP. **If not, it sends to the default gateway.**
-10. **What happened with the wrong mask?** With a too-big mask, **the PC thought a host in another lab was in its own network**, so it tried ARP to find it directly instead of going through the router. Nobody answered, so the **ping timed out**.
-11. **What happened with the wrong gateway?** **Pings inside the same subnet still worked**, because no gateway is needed for that. **Pings to other subnets failed**, because the PC was sending them to an address that isn't a router in its own subnet.
-12. **What is router-on-a-stick?** It's a way to **route between VLANs using only one router port**. The port is **split into virtual sub-interfaces, one per VLAN**, and it connects to the switch with one trunk cable that carries all the VLANs.
-13. **What does `encapsulation dot1Q 10` mean?** It tells that sub-interface to **handle frames tagged with VLAN 10**. dot1Q (IEEE 802.1Q) is the standard way of **adding a small tag with the VLAN number** to each frame on a trunk.
-14. **Access vs trunk port?** An **access port belongs to one VLAN and goes to a PC**; frames have no tag. A **trunk port carries many VLANs** between switches or to a router, and **each frame gets a VLAN tag** so the other side knows which VLAN it belongs to.
-15. **Why TTL 128 within a lab and 127 across labs?** TTL starts at 128 on a Windows/PT PC and **every router reduces it by 1**. Inside a lab no router is crossed, so it stays 128; **across labs R1 routes it once**, so it becomes 127.
-16. **Does a router forward broadcasts?** **No.** Broadcasts **stay inside their own subnet**. Even a broadcast aimed at another subnet (a "directed broadcast") is blocked by default on Cisco routers.
-17. **How many broadcast domains in your topology?** **Four, one per VLAN/subnet.** Each lab is its own broadcast domain, because the router separates them.
-18. **What is a wildcard mask for /26?** **0.0.0.63.** A wildcard is the mask flipped: 255 − 192 = 63. Here **0 means "must match" and 63 means "any value in these bits"**. It is used in OSPF and ACL commands.
-19. **Why not just use three router ports?** **The 2911 has only three Gigabit ports, but we need four gateways.** Sub-interfaces let **one physical port act as many virtual ports**, one per VLAN.
-20. **What's the /30 used for in VLSM?** It's used for **links between two routers**. A /30 has 4 addresses, of which **exactly 2 are usable**, one for each router, so nothing is wasted.
+1. **What is subnetting?** It means **splitting one big network into smaller networks by borrowing bits from the host part**. Here I split 192.168.1.0/24 into two /25 networks.
+2. **Why do subnetting?** **Broadcasts stay inside each small subnet**, so there is less unwanted traffic. It also keeps groups separate and uses addresses better.
+3. **How many bits did you borrow?** **1 bit, because 2^1 = 2**, and I needed 2 subnets.
+4. **What is the new mask?** **/25, which is 255.255.255.128.** In the last octet, 1000 0000 = 128.
+5. **How many hosts per subnet?** **126.** There are 7 host bits, 2^7 = 128 addresses, minus 2 for network and broadcast.
+6. **Why subtract 2?** **The first address is the network address and the last is the broadcast address.** Neither can be given to a PC.
+7. **What are the network and broadcast of Subnet 2?** **Network 192.168.1.128, broadcast 192.168.1.255.** Usable hosts are .129 to .254.
+8. **What is the block size or magic number?** It is **256 minus the mask octet**: 256 − 128 = 128. It tells you **how far apart the subnets start**: .0 and .128.
+9. **Which subnet is 192.168.1.100 in?** **Subnet 1**, because 100 is less than 128. Network .0, broadcast .127.
+10. **What is CIDR?** It is **writing the mask as a slash and the number of network bits**, like /25 instead of 255.255.255.128.
+11. **Why does each router port have a different subnet?** A **router connects different networks**. Each port is the gateway of one subnet, and two ports can't be in the same subnet.
+12. **What is the default gateway?** It is **the router's IP in the PC's own subnet**. The PC sends anything for another network to it.
+13. **How does a PC know if the destination is local?** It **ANDs both IPs with its own mask and compares**. Same result means local, different means send to the gateway.
+14. **Why TTL 128 in the same subnet and 127 across?** **Every router reduces TTL by 1.** Same subnet crosses no router, other subnet crosses Router0 once.
+15. **Why did the first cross-subnet ping time out?** **ARP.** The PC and router were still finding each other's MAC addresses; later pings work.
+16. **What happened with the wrong mask?** **The PC thought a remote host was local**, so it didn't use the router, and the ping timed out.
+17. **What happened with the wrong gateway?** **Same-subnet pings still worked, but pings to the other subnet failed**, because the PC sent them to an address that isn't its router.
+18. **Does a router forward broadcasts?** **No.** Broadcasts stay in their own subnet.
+19. **How many broadcast domains in your topology?** **Two**, one per subnet, because the router separates them.
+20. **What does `show ip route` show here?** **Two C (connected) routes**, 192.168.1.0/25 and 192.168.1.128/25, and **two L (local) routes** for the router's own IPs.
+21. **Why didn't you configure a routing protocol?** Both subnets are **directly connected** to the same router, so it already knows them.
+22. **What does `no shutdown` do?** It **turns the router port on**. Router ports are off by default, which is why the links were red.
+23. **What does `write memory` do?** It **saves the running config to startup config**, so it survives a reboot.
+24. **Why straight-through cables?** PC to switch and switch to router are **different types of devices**, so a straight-through cable is used.
+25. **If you needed 4 subnets?** **Borrow 2 bits: /26, mask 255.255.255.192, 62 hosts each**, starting at .0, .64, .128, .192. I would need more router ports or router-on-a-stick.
+26. **What is FLSM vs VLSM?** **FLSM: all subnets are the same size** (like our two /25s). **VLSM: subnets of different sizes** so less is wasted.
+27. **What is the wildcard mask for /25?** **0.0.0.127.** It is the mask flipped (255 − 128), used in OSPF and ACL commands.

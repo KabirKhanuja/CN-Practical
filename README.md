@@ -48,11 +48,11 @@ Every program here is the **same TCP/UDP skeleton plus a small middle part**.
 ### 3. Packet Tracer (click steps + CLI)
 | # | Folder | What |
 |---|---|---|
-| 2A | [02-small-network-and-commands](3-packet-tracer/02-small-network-and-commands) | switch + PCs + access point, plus all the network commands |
-| 2B | [02B-switch-router-config](3-packet-tracer/02B-switch-router-config) | 2 LANs + router, switch port / VLAN assignment |
-| 8 | [08-ospf](3-packet-tracer/08-ospf) | 3 routers in a triangle, `router ospf 1` |
-| 9 | [09-rip](3-packet-tracer/09-rip) | **same triangle**, `router rip` |
-| 15 | [15-subnetting](3-packet-tracer/15-subnetting) | /24 → four /26 subnets, router-on-a-stick |
+| 2A | [02-small-network-and-commands](3-packet-tracer/02-small-network-and-commands) | 3 PCs on a switch (192.168.1.1–.3), ping + simulation, then the network commands |
+| 2B | [02B-switch-router-config](3-packet-tracer/02B-switch-router-config) | 2 switches + 1 router (192.168.1.0 and 192.168.2.0), switch port config, MAC table |
+| 8 | [08-ospf](3-packet-tracer/08-ospf) | 3 routers in a line R1–R2–R3, `router ospf 1` |
+| 9 | [09-rip](3-packet-tracer/09-rip) | **same line topology**, `router rip` + `version 2` |
+| 15 | [15-subnetting](3-packet-tracer/15-subnetting) | 192.168.1.0/24 → two /25 subnets, 1 router + 2 switches |
 
 ### 4. Wireshark only
 | # | Folder | What |
@@ -70,7 +70,7 @@ Every program here is the **same TCP/UDP skeleton plus a small middle part**.
 - **Mac only:** don't use port 5000, because AirPlay already uses it.
 - **Sliding window / CRC "loss" is simulated.** TCP underneath is already reliable. Say this if the examiner asks.
 - **Packet Tracer:** if the router asks "initial configuration dialog? [yes/no]", answer `no`. Every router interface needs `no shutdown`.
+- **Packet Tracer steps follow the class solution PDFs**, with their screenshots in each folder's `images/`.
 - **Not yet tested on a real machine:**
-  - Packet Tracer sample outputs (written from memory)
   - Wireshark sections for experiments 05–07, 10–13, 18 and 19
   - everything that needs two PCs
