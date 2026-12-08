@@ -1,6 +1,6 @@
 # Experiment 7: Selective Repeat Sliding Window
 
-[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation)
+[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation) · [Pseudocode](#pseudocode)
 
 **Contents**
 1. Aim
@@ -296,6 +296,41 @@ Without errors GBN and SR have the same efficiency. With errors SR is better bec
 | Efficiency | 1/(1+2a) | N/(1+2a) | N/(1+2a) |
 | Bandwidth waste on error | low (but idle a lot) | high | lowest |
 | Complexity | simplest | medium | highest (buffering, sorting) |
+
+## Pseudocode
+
+**Sender**
+
+```text
+Read the frame count, window size, and optional frame to drop once
+Connect over TCP and set a 2-second reply timeout
+Set base and next to 0 and start with all frames unacknowledged
+WHILE base is below the frame count:
+    WHILE next < base + window size AND next < frame count:
+        Send FRAME next or skip it once if selected, then advance next
+    Wait for a reply
+    IF ACK k arrives: mark frame k as acknowledged
+    IF NAK k arrives: resend only frame k
+    IF the wait times out: resend unacknowledged frames from base up to next - 1
+    Move base past consecutive acknowledged frames
+Send END and close the connection
+```
+
+**Receiver**
+
+```text
+Listen for the sender over TCP
+Set expected to 0, start with an empty buffer, and clear the NAK flag
+REPEAT:
+    Read a message and stop if it is END
+    Buffer frame k and send its individual ACK k
+    IF k equals expected:
+        Deliver consecutive buffered frames starting at expected
+        Move expected to the first missing frame and clear the NAK flag
+    ELSE IF the NAK flag is clear:
+        Send NAK expected and set the NAK flag
+Close the connection
+```
 
 ## 6. Solution
 

@@ -1,6 +1,6 @@
 # Experiment 5: One Bit ARQ (Stop-and-Wait) Sliding Window
 
-[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation)
+[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation) · [Pseudocode](#pseudocode)
 
 **Contents**
 1. Aim
@@ -293,6 +293,38 @@ Example: Tt = 1 ms, Tp = 10 ms gives a = 10, so S&W efficiency = 1/21, about 4.8
 | Efficiency | 1/(1+2a) | N/(1+2a) | N/(1+2a) |
 | Bandwidth waste on error | low (but idle a lot) | high | lowest |
 | Complexity | simplest | medium | highest (buffering, sorting) |
+
+## Pseudocode
+
+**Sender**
+
+```text
+Read the frame count and optional frame number to drop once
+Connect to the receiver over TCP and set a 2-second ACK timeout
+Set frame to 0
+WHILE frame is below the frame count:
+    Set seq to frame MOD 2
+    Send FRAME frame SEQ seq, or skip the selected frame once to simulate loss
+    Wait for an ACK
+    IF the ACK arrives: advance to the next frame
+    IF the wait times out: retry the same frame with the same sequence bit
+Send END and close the connection
+```
+
+**Receiver**
+
+```text
+Read the optional frame number whose ACK should be dropped once
+Listen for the sender over TCP
+Set expected to 0
+REPEAT:
+    Read a message and stop if it is END
+    Extract the frame number and sequence bit
+    IF seq equals expected: accept the frame and set expected to 1 - expected
+    ELSE: discard the duplicate frame
+    Send ACK seq even for a duplicate, except for the one simulated ACK loss
+Close the connection
+```
 
 ## 6. Solution
 

@@ -1,6 +1,6 @@
 # Experiment 19: UDP Multithreaded chat
 
-[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation)
+[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation) · [Pseudocode](#pseudocode)
 
 **Contents**
 1. Aim
@@ -264,6 +264,38 @@ from the packet. The server has no other way to find out the client's random por
 | Lost message | retransmitted by TCP | lost forever |
 | End | `close()` sends FIN; peer's read fails | nothing on the wire; we rely on the "bye" text |
 | Strings | `writeUTF` / `readUTF` | `getBytes()` / `new String(data, 0, length)` |
+
+## Pseudocode
+
+**Server**
+
+```text
+Bind a UDP socket to port 5019
+Receive the join datagram and remember the client's IP and port
+Start a receive thread:
+    Keep receiving and displaying incoming messages
+    End the chat when a message is "bye"
+In the main thread:
+    Read lines from the keyboard
+    Send each line as a datagram to the saved IP and port
+    End the chat after sending "bye"
+Close the socket when the chat ends
+```
+
+**Client**
+
+```text
+Open a UDP socket and set the server's IP and port
+Send a "joined the chat" datagram so the server learns the return address
+Start a receive thread:
+    Keep receiving and displaying incoming messages
+    End the chat when a message is "bye"
+In the main thread:
+    Read lines from the keyboard
+    Send each line as a datagram to the server
+    End the chat after sending "bye"
+Close the socket when the chat ends
+```
 
 ## 6. Solution
 

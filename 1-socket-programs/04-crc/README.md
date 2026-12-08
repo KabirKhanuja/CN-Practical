@@ -1,6 +1,6 @@
 # Experiment 4: CRC (Cyclic Redundancy Check)
 
-[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation)
+[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation) · [Pseudocode](#pseudocode)
 
 **Contents**
 1. Aim
@@ -314,6 +314,39 @@ Our toy generator `1101` = x^3 + x^2 + 1 has value 1 at x = 1 (1+1+1 = 1 in mod 
 | Checksum (16-bit one's complement sum) | Most errors, weaker than CRC | No | IP header, TCP, UDP |
 | CRC | All bursts <= r, all single-bit, very strong | No (retransmit) | Ethernet, Wi-Fi, HDLC (Data Link) |
 | Hamming | All 1-bit and 2-bit errors | Yes, 1-bit | ECC RAM, FEC |
+
+## Pseudocode
+
+**Sender**
+
+```text
+Read the data bits and generator bits
+Set r to the generator length minus 1
+Append r zeros to the data to make a working copy
+Scan the copy left to right while the generator still fits
+    At each 1 bit, XOR the aligned generator into the copy
+Append the last r bits of the copy to the original data to form the codeword
+Optionally flip one bit in a copy of the codeword
+Connect over TCP and send the generator followed by that copy
+Read the reply
+IF the reply is NAK: send the original codeword and read the final reply
+Close the connection
+```
+
+**Receiver**
+
+```text
+Listen for the sender over TCP and read the generator
+Set r to the generator length minus 1
+REPEAT:
+    Read a codeword and make a working copy
+    Divide the copy by the generator using the same XOR steps as the sender
+    Take the last r bits as the remainder
+    IF any remainder bit is 1: send NAK and wait for the next codeword
+    ELSE: print the codeword without its last r bits and send ACK
+UNTIL an ACK has been sent
+Close the connection
+```
 
 ## 6. Solution
 

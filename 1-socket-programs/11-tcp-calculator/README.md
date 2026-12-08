@@ -1,6 +1,6 @@
 # Experiment 11: TCP Calculator (Arithmetic + Trigonometry)
 
-[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation)
+[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation) · [Pseudocode](#pseudocode)
 
 **Contents**
 1. Aim
@@ -279,6 +279,36 @@ would give sin of 30 radians = -0.988, a classic mistake.
   represented exactly in binary.
 - Anything that does not match the format goes to `catch` and the server replies
   "Invalid input" instead of crashing.
+
+## Pseudocode
+
+**Server**
+
+```text
+Listen on TCP port 5011 and accept one client
+REPEAT:
+    Read the request and stop if it is "exit"
+    Split the request into space-separated parts
+    IF it has three parts: parse a and b and apply +, -, *, or / in a op b
+    ELSE: parse the angle in fn angle and convert degrees to radians
+          Apply sin, cos, or tan to the converted angle
+    IF calculation succeeds: send the result formatted to four decimal places
+    ELSE: send an invalid-input message
+Close the connection
+```
+
+**Client**
+
+```text
+Connect to the server over TCP
+Display examples of arithmetic and trigonometry requests
+REPEAT:
+    Read one expression or "exit" from the keyboard
+    Send it to the server
+    IF it is "exit": stop the loop
+    Read and print the server's reply
+Close the connection
+```
 
 ## 6. Solution
 

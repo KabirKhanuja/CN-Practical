@@ -1,6 +1,6 @@
 # Experiment 3: Hamming Code (error detection and correction)
 
-[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation)
+[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation) · [Pseudocode](#pseudocode)
 
 **Contents**
 1. Aim
@@ -364,6 +364,38 @@ In the code:
 - With 2 errors, the syndrome points to a wrong position and the "correction" makes it worse. Adding one extra overall parity bit gives **SEC-DED** (single error correct, double error detect), which is used in ECC RAM.
 
 ---
+
+## Pseudocode
+
+**Sender**
+
+```text
+Read one 7-bit ASCII character
+Reserve positions 1, 2, 4, and 8 in an 11-bit codeword
+Place the data bits in the other positions, least significant bit first
+FOR each reserved position p:
+    Count the 1s at positions where (position AND p) is nonzero, excluding p
+    Set parity bit p to count MOD 2 so the group has even parity
+Print the codeword in order from position 11 down to 1
+Read the optional error position and flip that bit if selected
+Connect to the receiver over TCP and send the resulting codeword
+Close the connection
+```
+
+**Receiver**
+
+```text
+Listen for the sender over TCP and read the 11-bit codeword
+Number the incoming bits from 11 on the left to 1 on the right
+Set syndrome to 0
+FOR each parity position p in 1, 2, 4, and 8:
+    Count the 1s at positions where (position AND p) is nonzero
+    IF the count is odd: add p to syndrome
+IF syndrome points to a bit in the codeword: flip that bit
+Read the data bits from position 11 down to 1, skipping parity positions
+Convert the data bits to an ASCII character and print it
+Close the connection
+```
 
 ## 6. The code
 

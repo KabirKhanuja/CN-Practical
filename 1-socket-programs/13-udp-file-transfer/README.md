@@ -1,6 +1,6 @@
 # Experiment 13: UDP File transfer (Script, Text, Audio, Video)
 
-[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation)
+[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation) · [Pseudocode](#pseudocode)
 
 **Contents**
 1. Aim
@@ -345,6 +345,39 @@ ordering, no retransmission and no flow control.
 **Why 1024 bytes per packet?** It fits in one Ethernet/Wi-Fi frame (MTU 1500 = 20 IP + 8 UDP +
 up to 1472 data). Bigger datagrams (up to about 64 KB) are allowed but get split into IP fragments,
 and losing any one fragment loses the whole datagram.
+
+## Pseudocode
+
+**Server (receiver)**
+
+```text
+Bind a UDP socket to port 5013
+REPEAT:
+    Receive the file name and stop if it is "exit"
+    Receive the declared file size in the next datagram
+    Open received_<name> for binary output and set received to 0
+    REPEAT:
+        Receive one datagram and stop the inner loop if it contains exactly "END"
+        Write its payload to the file and add its length to received
+    Close the file and compare received with the declared size
+    Report whether the byte counts match
+Close the socket
+```
+
+**Client (sender)**
+
+```text
+Open a UDP socket and set the receiver's address and port
+REPEAT:
+    Ask for a file path or "exit"
+    IF the input is "exit": send an "exit" datagram and stop
+    Open the file in binary mode
+    Send its base file name and size as two separate datagrams
+    Read up to 1024 bytes at a time and send each chunk as one datagram
+    Send an "END" datagram after the last chunk
+    Close the file and print the number of data datagrams sent
+Close the socket
+```
 
 ## 6. Solution
 

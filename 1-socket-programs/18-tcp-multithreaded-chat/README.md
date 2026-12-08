@@ -1,6 +1,6 @@
 # Experiment 18: TCP Multithreaded chat
 
-[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation)
+[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation) · [Pseudocode](#pseudocode)
 
 **Contents**
 1. Aim
@@ -280,6 +280,36 @@ needed.
 **Multithreading here vs a multithreaded server.** "Multithreaded" can mean either (a) each peer
 uses separate send and receive threads (our design), or (b) the server creates a new thread per
 client so many clients can connect at once. (b) is a group chat; we explain it below.
+
+## Pseudocode
+
+**Server**
+
+```text
+Listen on TCP port 5018 and accept one client
+Start a receive thread:
+    Keep reading and displaying messages from the client
+    End the chat on "bye" or when the connection closes
+In the main thread:
+    Keep reading lines from the keyboard
+    Send each line to the client
+    End the chat after sending "bye"
+Close the connection when the chat ends
+```
+
+**Client**
+
+```text
+Connect to the server on TCP port 5018
+Start a receive thread:
+    Keep reading and displaying messages from the server
+    End the chat on "bye" or when the connection closes
+In the main thread:
+    Keep reading lines from the keyboard
+    Send each line to the server
+    End the chat after sending "bye"
+Close the connection when the chat ends
+```
 
 ## 6. Solution
 

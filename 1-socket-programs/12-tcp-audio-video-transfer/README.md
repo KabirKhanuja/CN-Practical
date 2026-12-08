@@ -1,6 +1,6 @@
 # Experiment 12: TCP Audio file transfer + Video file transfer
 
-[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation)
+[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation) · [Pseudocode](#pseudocode)
 
 **Contents**
 1. Aim
@@ -331,6 +331,37 @@ loopback the MSS is about 16 KB, so you see big segments. The receiver doesn't s
 
 **Verifying integrity.** `shasum file` prints the SHA-1 hash. If even one bit differs, the hash is
 completely different. Same hash on both sides = perfect copy.
+
+## Pseudocode
+
+**Server**
+
+```text
+Listen on TCP port 5012 and accept one client
+REPEAT:
+    Read the file name and stop if it is "exit"
+    Read the 64-bit file size and set remaining to that size
+    Open received_<name> for binary output
+    WHILE remaining is greater than 0:
+        Read up to 4096 bytes without reading past remaining
+        Write the bytes and subtract their count from remaining
+    Close the output file and send confirmation with the byte count
+Close the connection
+```
+
+**Client**
+
+```text
+Connect to the server over TCP
+REPEAT:
+    Ask for a file path or "exit"
+    IF the input is "exit": send "exit" and stop
+    Open the file in binary mode
+    Send its base file name followed by its 64-bit size
+    Read and send the file bytes in chunks of up to 4096 bytes
+    Close the file and print the server's confirmation
+Close the connection
+```
 
 ## 6. Solution
 

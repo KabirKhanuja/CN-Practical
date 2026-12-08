@@ -1,6 +1,6 @@
 # Experiment 10: TCP Say Hello to each other + File transfer
 
-[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation)
+[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation) · [Pseudocode](#pseudocode)
 
 **Contents**
 1. Aim
@@ -282,6 +282,34 @@ bytes, which is fine for a text file. For big or binary files (audio, video) see
 
 **Ports.** Server port is fixed (5010) so the client knows where to connect. The client gets a
 random ephemeral port from the OS (you will see something like 51234 in Wireshark).
+
+## Pseudocode
+
+**Server**
+
+```text
+Listen on TCP port 5010 and accept one client
+Read and print the client's greeting
+Send "Hello from Server!"
+Read the file name
+Read the file contents as text
+Save the contents as received_<name>
+Send a confirmation once the file is saved
+Close the connection and listening socket
+```
+
+**Client**
+
+```text
+Connect to the server over TCP
+Send "Hello from Client!"
+Read and print the server's greeting
+Ask for a file path and read the text file
+Send the base file name
+Send the file contents as text
+Read and print the server's confirmation
+Close the connection
+```
 
 ## 6. Solution
 

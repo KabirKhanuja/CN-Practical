@@ -1,6 +1,6 @@
 # 00 - Socket basics: learn once, reuse everywhere
 
-[Java](#1-how-to-use-this) · [C++](#c-implementation)
+[Java](#1-how-to-use-this) · [C++](#c-implementation) · [Pseudocode](#pseudocode)
 
 **Contents**
 1. How to use this (run both skeletons once)
@@ -253,6 +253,54 @@ Key point for viva: in Java, **one constructor does several primitives**.
 ```
 
 ---
+
+## Pseudocode
+
+### TCP skeleton
+
+**Server**
+
+```text
+Open a TCP listening socket on port 5010
+Accept one client connection
+Read one text message from that connection
+Print the client's message
+Send "Got it: " followed by the message
+Close the connection and listening socket
+```
+
+**Client**
+
+```text
+Connect to the server on TCP port 5010
+Send "Hello" over the connection
+Wait for one reply on the same connection
+Print the server's reply
+Close the connection
+```
+
+### UDP skeleton
+
+**Server**
+
+```text
+Bind a UDP socket to port 5013
+Receive one datagram and record its source IP and port
+Decode only the bytes received
+Print the client's message
+Send "Got it: " followed by the message to the recorded IP and port
+Close the socket
+```
+
+**Client**
+
+```text
+Open a UDP socket on an available local port
+Send a "Hello" datagram to the server on port 5013
+Wait for a reply datagram on the same socket
+Decode and print only the bytes received
+Close the socket
+```
 
 ## 5. TCP skeleton (memorise this)
 

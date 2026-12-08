@@ -1,6 +1,6 @@
 # Experiment 1: Line Encoding
 
-[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation)
+[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation) · [Pseudocode](#pseudocode)
 
 **Contents**
 1. Aim
@@ -282,6 +282,25 @@ N = bit rate. Manchester needs 2 signal changes per bit at worst, so its baud (s
 - **Baseline wandering**: the receiver's running average drifts during long runs of the same level, causing wrong decisions.
 - **Scrambling (B8ZS, HDB3)**: replace long runs of 0s with a special pattern (with deliberate "violations") so AMI stays in sync.
 - **Block coding (4B/5B)**: map every 4 bits to a 5-bit code that never has too many 0s, then send it with NRZ-I.
+
+## Pseudocode
+
+**LineEncoding**
+
+```text
+Read the bit string and use two half-bit levels per input bit
+Start NRZ-I and differential Manchester at -V, with the first AMI mark at +V
+FOR each input bit:
+    Unipolar NRZ: use +V for 1 and 0 V for 0 in both halves
+    Polar NRZ-L: use +V for 1 and -V for 0 in both halves
+    Polar RZ: use the polar level for the first half, then 0 V
+    NRZ-I: flip the current level on 1 and keep it on 0 for both halves
+    Bipolar AMI: use 0 V for 0 and alternate +V and -V for each 1
+    Manchester: use -V then +V for 1 and +V then -V for 0
+    Differential Manchester: flip at the start on 0 and keep the level on 1
+    For differential Manchester, always flip at mid-bit and carry that level forward
+Print the levels and draw the three-row waveform for each scheme
+```
 
 ## 6. Solution
 

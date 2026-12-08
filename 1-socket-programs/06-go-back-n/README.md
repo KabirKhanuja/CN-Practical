@@ -1,6 +1,6 @@
 # Experiment 6: Go-Back-N Sliding Window
 
-[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation)
+[Java](#2-how-to-perform-the-practical) · [C++](#c-implementation) · [Pseudocode](#pseudocode)
 
 **Contents**
 1. Aim
@@ -292,6 +292,39 @@ Example: Tt = 1 ms, Tp = 10 ms, a = 10. Stop-and-Wait gives 1/21, about 4.8%. GB
 | Efficiency | 1/(1+2a) | N/(1+2a) | N/(1+2a) |
 | Bandwidth waste on error | low (but idle a lot) | high | lowest |
 | Complexity | simplest | medium | highest (buffering, sorting) |
+
+## Pseudocode
+
+**Sender**
+
+```text
+Read the frame count, window size, and optional frame to drop once
+Connect over TCP and set a 2-second ACK timeout
+Set base and next to 0
+WHILE base is below the frame count:
+    WHILE next < base + window size AND next < frame count:
+        Send FRAME next, or skip the selected frame once to simulate loss
+        Advance next
+    Wait for an ACK
+    IF ACK k arrives: set base to k + 1
+    IF the wait times out: set next to base to resend from the oldest unacknowledged frame
+Send END and close the connection
+```
+
+**Receiver**
+
+```text
+Listen for the sender over TCP
+Set expected to 0
+REPEAT:
+    Read a message and stop if it is END
+    Extract the frame number k
+    IF k equals expected:
+        Accept the frame and send ACK k
+        Advance expected
+    ELSE: discard the out-of-order frame
+Close the connection
+```
 
 ## 6. Solution
 
