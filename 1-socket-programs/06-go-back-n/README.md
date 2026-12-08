@@ -37,6 +37,8 @@ The lab PCs are **Windows**, so every step gives the Windows way first. The "On 
 
 Expected result: frames 3, 4, 5 are discarded by the receiver, and after the timeout the sender goes back and resends **2, 3, 4, 5**.
 
+Also fine: `6`, `3`, `2` (window 3). Then only 3 and 4 were already sent after frame 2, so it resends **2, 3, 4** and sends 5 for the first time afterwards.
+
 ### Step 1: Make a folder
 
 Open **Command Prompt** (Start menu, type `cmd`, press Enter):

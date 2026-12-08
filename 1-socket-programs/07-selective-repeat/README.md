@@ -33,6 +33,7 @@ The lab PCs are **Windows**, so every step gives the Windows way first. The "On 
 | 1 (main demo) | `Enter number of frames:` | `6` | |
 | | `Enter window size:` | `4` | |
 | | `Which frame should be lost? (-1 for none):` | `2` | receiver buffers 3, 4, 5, sends `NAK 2`, sender resends **only** frame 2 |
+| 1b (also fine) | same | `6`, `3`, `2` | window 3: receiver buffers 3, 4, sends `NAK 2`, sender resends **only** frame 2 |
 | 2 (optional) | same | `6`, `4`, `5` | last frame lost, no NAK possible, timeout after ~2 s, resends **only** frame 5 |
 
 The Receiver asks nothing. Just start it first.
