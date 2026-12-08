@@ -1,3 +1,7 @@
+use cpp branch for cpp based codes 
+
+main has only java
+
 # CN Lab Exam: Index
 
 Exam: **Tuesday 8 Dec 2026**. You perform one experiment from scratch, then the viva.
