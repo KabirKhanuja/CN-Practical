@@ -377,35 +377,35 @@ Careful: the pcap headers are written in the **PC's** byte order (little-endian 
 
 **HexAnalyzer**
 
-```text
-Read the hex stream of one Ethernet frame and remove separators
-Convert each pair of hex digits to one byte
-Read multi-byte header fields in network byte order
-Print the destination MAC, source MAC, and EtherType
-IF EtherType is anything other than 0x0800: stop after Ethernet
-At byte 14, read the IPv4 header length as IHL × 4
-Print IPv4 version, lengths, TTL, protocol, and source and destination addresses
-Locate the transport header at byte 14 plus the IPv4 header length
-IF protocol is 6: print TCP ports, sequence and ACK numbers, header length, flags, and window
-ELSE IF protocol is 17: print UDP ports, length, and checksum
-ELSE: report an unsupported transport protocol
+```cpp
+auto frame = hexToBytes(keepHexDigits(readLine()));
+auto eth = readEthernet(frame, 0);
+print(eth.destination, eth.source, eth.type);
+if (eth.type != 0x0800) return;
+int ipStart = 14;
+auto ip = readIpv4(frame, ipStart);
+print(ip.version, ip.ihl * 4, ip.totalLength, ip.ttl, ip.protocol, ip.source, ip.destination);
+int transport = ipStart + ip.ihl * 4;
+if (ip.protocol == 6) print(readTcp(frame, transport));
+else if (ip.protocol == 17) print(readUdp(frame, transport));
+else print("Unsupported transport protocol");
 ```
 
 **PacketAnalyzer**
 
-```text
-Read a classic .pcap file as bytes
-Use the global header's magic number to determine the file byte order
-Check that the link type is Ethernet and reject unsupported types
-Start at byte 24, just after the global header
-WHILE a full 16-byte record header is available:
-    Read the captured frame length at offset 8 in the record header
-    Stop with an error if the record is truncated
-    Read that many frame bytes immediately after the record header
-    Print the packet number and captured length
-    Decode the Ethernet, IPv4, and TCP or UDP headers as in HexAnalyzer
-    Advance to the next record by 16 plus the captured frame length
-Print the total number of packets
+```cpp
+auto file = readBinaryFile(readLine());
+auto order = pcapByteOrder(readU32(file, 0, BIG_ENDIAN));
+if (!order || readU32(file, 20, order) != ETHERNET) return;
+int count = 0;
+for (int pos = 24; pos + 16 <= file.size();) {
+    int length = readU32(file, pos + 8, order), start = pos + 16;
+    if (start + length > file.size()) return error("Truncated record");
+    print(++count, length);
+    decodeEthernetIpv4TcpUdp(file.slice(start, length));
+    pos = start + length;
+}
+print(count);
 ```
 
 ## 6. Solution

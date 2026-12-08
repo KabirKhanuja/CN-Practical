@@ -350,33 +350,36 @@ and losing any one fragment loses the whole datagram.
 
 **Server (receiver)**
 
-```text
-Bind a UDP socket to port 5013
-REPEAT:
-    Receive the file name and stop if it is "exit"
-    Receive the declared file size in the next datagram
-    Open received_<name> for binary output and set received to 0
-    REPEAT:
-        Receive one datagram and stop the inner loop if it contains exactly "END"
-        Write its payload to the file and add its length to received
-    Close the file and compare received with the declared size
-    Report whether the byte counts match
-Close the socket
+```cpp
+auto socket = bindUdp(5013);
+while (true) {
+    string name = receiveTextDatagram(socket);
+    if (name == "exit") break;
+    int64_t size = toInt(receiveTextDatagram(socket)), received = 0;
+    auto output = openBinaryWriter("received_" + name);
+    for (auto bytes : incomingPayloads(socket)) {
+        if (bytes == encodeText("END")) break;
+        output.write(bytes); received += bytes.size();
+    }
+    print(received, size, received == size ? "complete" : "size mismatch");
+}
 ```
 
 **Client (sender)**
 
-```text
-Open a UDP socket and set the receiver's address and port
-REPEAT:
-    Ask for a file path or "exit"
-    IF the input is "exit": send an "exit" datagram and stop
-    Open the file in binary mode
-    Send its base file name and size as two separate datagrams
-    Read up to 1024 bytes at a time and send each chunk as one datagram
-    Send an "END" datagram after the last chunk
-    Close the file and print the number of data datagrams sent
-Close the socket
+```cpp
+auto socket = openUdp();
+auto server = endpoint(serverIp, 5013);
+while (true) {
+    string path = readLine();
+    if (path == "exit") { sendDatagram(socket, server, "exit"); break; }
+    auto file = openBinaryReader(path);
+    sendDatagram(socket, server, baseName(path));
+    sendDatagram(socket, server, toText(file.size()));
+    while (auto bytes = file.readChunk(1024))
+        sendDatagram(socket, server, bytes);
+    sendDatagram(socket, server, "END");
+}
 ```
 
 ## 6. Solution

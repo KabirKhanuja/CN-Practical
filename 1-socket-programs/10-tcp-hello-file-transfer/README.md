@@ -287,28 +287,29 @@ random ephemeral port from the OS (you will see something like 51234 in Wireshar
 
 **Server**
 
-```text
-Listen on TCP port 5010 and accept one client
-Read and print the client's greeting
-Send "Hello from Server!"
-Read the file name
-Read the file contents as text
-Save the contents as received_<name>
-Send a confirmation once the file is saved
-Close the connection and listening socket
+```cpp
+auto client = acceptTcp(listenTcp(5010));
+print(readText(client));
+sendText(client, "Hello from Server!");
+string name = readText(client);
+string contents = readText(client);
+saveTextFile("received_" + name, contents);
+sendText(client, "File " + name + " received");
+close(client);
 ```
 
 **Client**
 
-```text
-Connect to the server over TCP
-Send "Hello from Client!"
-Read and print the server's greeting
-Ask for a file path and read the text file
-Send the base file name
-Send the file contents as text
-Read and print the server's confirmation
-Close the connection
+```cpp
+auto server = connectTcp(serverIp, 5010);
+sendText(server, "Hello from Client!");
+print(readText(server));
+string path = readLine();
+string contents = readTextFile(path);
+sendText(server, baseName(path));
+sendText(server, contents);
+print(readText(server));
+close(server);
 ```
 
 ## 6. Solution

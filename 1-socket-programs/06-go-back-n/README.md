@@ -297,33 +297,35 @@ Example: Tt = 1 ms, Tp = 10 ms, a = 10. Stop-and-Wait gives 1/21, about 4.8%. GB
 
 **Sender**
 
-```text
-Read the frame count, window size, and optional frame to drop once
-Connect over TCP and set a 2-second ACK timeout
-Set base and next to 0
-WHILE base is below the frame count:
-    WHILE next < base + window size AND next < frame count:
-        Send FRAME next, or skip the selected frame once to simulate loss
-        Advance next
-    Wait for an ACK
-    IF ACK k arrives: set base to k + 1
-    IF the wait times out: set next to base to resend from the oldest unacknowledged frame
-Send END and close the connection
+```cpp
+auto [n, window, dropFrame] = readInputs();
+auto socket = connectTcp(receiverIp, 5002, /* receiveTimeoutMs */ 2000);
+int base = 0, next = 0;
+while (base < n) {
+    for (; next < n && next < base + window; ++next)
+        if (next == dropFrame) dropFrame = -1;
+        else sendFrame(socket, next);
+    auto reply = readText(socket);
+    if (reply == TIMEOUT) next = base;
+    else base = ackNumber(reply) + 1;
+}
+sendText(socket, "END");
 ```
 
 **Receiver**
 
-```text
-Listen for the sender over TCP
-Set expected to 0
-REPEAT:
-    Read a message and stop if it is END
-    Extract the frame number k
-    IF k equals expected:
-        Accept the frame and send ACK k
-        Advance expected
-    ELSE: discard the out-of-order frame
-Close the connection
+```cpp
+auto socket = acceptTcp(listenTcp(5002));
+int expected = 0;
+while (true) {
+    string msg = readText(socket);
+    if (msg == "END") break;
+    int frame = frameNumber(msg);
+    if (frame != expected) continue;
+    deliver(frame);
+    sendAck(socket, frame);
+    ++expected;
+}
 ```
 
 ## 6. Solution

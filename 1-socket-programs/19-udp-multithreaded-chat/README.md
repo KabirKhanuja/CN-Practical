@@ -269,32 +269,36 @@ from the packet. The server has no other way to find out the client's random por
 
 **Server**
 
-```text
-Bind a UDP socket to port 5019
-Receive the join datagram and remember the client's IP and port
-Start a receive thread:
-    Keep receiving and displaying incoming messages
-    End the chat when a message is "bye"
-In the main thread:
-    Read lines from the keyboard
-    Send each line as a datagram to the saved IP and port
-    End the chat after sending "bye"
-Close the socket when the chat ends
+```cpp
+auto socket = bindUdp(5019);
+auto [hello, client] = receiveDatagram(socket);
+print(hello);
+startThread([&] {
+    for (auto msg : incomingDatagrams(socket)) {
+        print(msg); if (msg == "bye") endChat();
+    }
+});
+while (auto line = readLineOrEof()) {
+    sendDatagram(socket, client, line); if (line == "bye") break;
+}
+endChat();
 ```
 
 **Client**
 
-```text
-Open a UDP socket and set the server's IP and port
-Send a "joined the chat" datagram so the server learns the return address
-Start a receive thread:
-    Keep receiving and displaying incoming messages
-    End the chat when a message is "bye"
-In the main thread:
-    Read lines from the keyboard
-    Send each line as a datagram to the server
-    End the chat after sending "bye"
-Close the socket when the chat ends
+```cpp
+auto socket = openUdp();
+auto server = endpoint(serverIp, 5019);
+sendDatagram(socket, server, "joined the chat");
+startThread([&] {
+    for (auto msg : incomingDatagrams(socket)) {
+        print(msg); if (msg == "bye") endChat();
+    }
+});
+while (auto line = readLineOrEof()) {
+    sendDatagram(socket, server, line); if (line == "bye") break;
+}
+endChat();
 ```
 
 ## 6. Solution

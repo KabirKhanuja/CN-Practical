@@ -339,18 +339,19 @@ nslookup google.com 1.1.1.1  ask a specific DNS server
 
 **DNSLookup**
 
-```text
-REPEAT:
-    Show the forward lookup, reverse lookup, and exit options
-    IF the user chooses forward lookup:
-        Read a host name and resolve its IPv4 and IPv6 addresses
-        Print each address returned
-    ELSE IF the user chooses reverse lookup:
-        Read an IP address and look up its canonical host name
-        Print the host name or report that no PTR name was found
-    ELSE IF the user chooses exit: stop
-    ELSE: report an invalid choice
-    IF name or address resolution fails: report the lookup error
+```cpp
+for (int choice = readMenuChoice(); choice != 3; choice = readMenuChoice()) {
+    try {
+        if (choice == 1) {
+            string host = readHostName();
+            for (auto ip : resolveAll(host)) print(host, ip);
+        } else if (choice == 2) {
+            auto ip = readIpAddress();
+            auto name = reverseLookup(ip);
+            print(ip, name ? name : "No PTR record found");
+        } else print("Invalid choice");
+    } catch (LookupError) { print("Could not resolve"); }
+}
 ```
 
 ## 6. Solution

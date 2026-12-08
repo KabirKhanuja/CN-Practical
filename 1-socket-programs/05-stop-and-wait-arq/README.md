@@ -298,32 +298,36 @@ Example: Tt = 1 ms, Tp = 10 ms gives a = 10, so S&W efficiency = 1/21, about 4.8
 
 **Sender**
 
-```text
-Read the frame count and optional frame number to drop once
-Connect to the receiver over TCP and set a 2-second ACK timeout
-Set frame to 0
-WHILE frame is below the frame count:
-    Set seq to frame MOD 2
-    Send FRAME frame SEQ seq, or skip the selected frame once to simulate loss
-    Wait for an ACK
-    IF the ACK arrives: advance to the next frame
-    IF the wait times out: retry the same frame with the same sequence bit
-Send END and close the connection
+```cpp
+auto [n, dropFrame] = readInputs();
+auto socket = connectTcp(receiverIp, 5001);
+setReceiveTimeout(socket, 2000);
+int frame = 0;
+while (frame < n) {
+    int seq = frame % 2;
+    if (frame == dropFrame) dropFrame = -1;  // simulate loss once
+    else sendFrame(socket, frame, seq);
+    if (readText(socket) == TIMEOUT) continue;
+    ++frame;
+}
+sendText(socket, "END");
 ```
 
 **Receiver**
 
-```text
-Read the optional frame number whose ACK should be dropped once
-Listen for the sender over TCP
-Set expected to 0
-REPEAT:
-    Read a message and stop if it is END
-    Extract the frame number and sequence bit
-    IF seq equals expected: accept the frame and set expected to 1 - expected
-    ELSE: discard the duplicate frame
-    Send ACK seq even for a duplicate, except for the one simulated ACK loss
-Close the connection
+```cpp
+int dropAck = readInt(), expected = 0;
+auto socket = acceptTcp(listenTcp(5001));
+while (true) {
+    string msg = readText(socket);
+    if (msg == "END") break;
+    auto [frame, seq] = parseFrame(msg);
+    if (seq == expected) {
+        deliver(frame); expected = 1 - expected;
+    }  // duplicates still get an ACK
+    if (frame == dropAck) dropAck = -1;
+    else sendAck(socket, seq);
+}
 ```
 
 ## 6. Solution

@@ -319,33 +319,36 @@ Our toy generator `1101` = x^3 + x^2 + 1 has value 1 at x = 1 (1+1+1 = 1 in mod 
 
 **Sender**
 
-```text
-Read the data bits and generator bits
-Set r to the generator length minus 1
-Append r zeros to the data to make a working copy
-Scan the copy left to right while the generator still fits
-    At each 1 bit, XOR the aligned generator into the copy
-Append the last r bits of the copy to the original data to form the codeword
-Optionally flip one bit in a copy of the codeword
-Connect over TCP and send the generator followed by that copy
-Read the reply
-IF the reply is NAK: send the original codeword and read the final reply
-Close the connection
+```cpp
+auto [data, gen, flip] = readCrcInputs();
+int r = gen.size() - 1;
+string work = data + zeros(r);
+for (int i = 0; i < data.size(); ++i)
+    if (work[i] == '1') xorAt(work, i, gen);  // XOR gen into work at i
+string code = data + tail(work, r);
+string sent = code;
+if (1 <= flip && flip <= sent.size()) toggleBit(sent, flip - 1);
+auto socket = connectTcp(receiverIp, 5050);
+sendText(socket, gen);
+sendText(socket, sent);
+if (readText(socket) == "NAK") { sendText(socket, code); print(readText(socket)); }
 ```
 
 **Receiver**
 
-```text
-Listen for the sender over TCP and read the generator
-Set r to the generator length minus 1
-REPEAT:
-    Read a codeword and make a working copy
-    Divide the copy by the generator using the same XOR steps as the sender
-    Take the last r bits as the remainder
-    IF any remainder bit is 1: send NAK and wait for the next codeword
-    ELSE: print the codeword without its last r bits and send ACK
-UNTIL an ACK has been sent
-Close the connection
+```cpp
+auto socket = acceptTcp(listenTcp(5050));
+string gen = readText(socket);
+int r = gen.size() - 1;
+while (true) {
+    string code = readText(socket), work = code;
+    for (int i = 0; i + gen.size() <= work.size(); ++i)
+        if (work[i] == '1') xorAt(work, i, gen);
+    if (tail(work, r) != zeros(r)) { sendText(socket, "NAK"); continue; }
+    print(code.substr(0, code.size() - r));
+    sendText(socket, "ACK");
+    break;
+}
 ```
 
 ## 6. Solution

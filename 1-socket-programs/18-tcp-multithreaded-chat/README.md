@@ -285,30 +285,36 @@ client so many clients can connect at once. (b) is a group chat; we explain it b
 
 **Server**
 
-```text
-Listen on TCP port 5018 and accept one client
-Start a receive thread:
-    Keep reading and displaying messages from the client
-    End the chat on "bye" or when the connection closes
-In the main thread:
-    Keep reading lines from the keyboard
-    Send each line to the client
-    End the chat after sending "bye"
-Close the connection when the chat ends
+```cpp
+auto client = acceptTcp(listenTcp(5018));
+startThread([&] {
+    while (auto msg = readTextOrEof(client)) {
+        print(msg); if (msg == "bye") break;
+    }
+    endChat();
+});
+while (auto line = readLineOrEof()) {
+    sendText(client, line);
+    if (line == "bye") break;
+}
+endChat();
 ```
 
 **Client**
 
-```text
-Connect to the server on TCP port 5018
-Start a receive thread:
-    Keep reading and displaying messages from the server
-    End the chat on "bye" or when the connection closes
-In the main thread:
-    Keep reading lines from the keyboard
-    Send each line to the server
-    End the chat after sending "bye"
-Close the connection when the chat ends
+```cpp
+auto server = connectTcp(serverIp, 5018);
+startThread([&] {
+    while (auto msg = readTextOrEof(server)) {
+        print(msg); if (msg == "bye") break;
+    }
+    endChat();
+});
+while (auto line = readLineOrEof()) {
+    sendText(server, line);
+    if (line == "bye") break;
+}
+endChat();
 ```
 
 ## 6. Solution

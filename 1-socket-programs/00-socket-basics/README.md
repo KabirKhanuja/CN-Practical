@@ -260,46 +260,48 @@ Key point for viva: in Java, **one constructor does several primitives**.
 
 **Server**
 
-```text
-Open a TCP listening socket on port 5010
-Accept one client connection
-Read one text message from that connection
-Print the client's message
-Send "Got it: " followed by the message
-Close the connection and listening socket
+```cpp
+auto listener = listenTcp(5010);
+auto client = acceptTcp(listener);
+string msg = readText(client);
+print(msg);
+sendText(client, "Got it: " + msg);
+close(client);
+close(listener);
 ```
 
 **Client**
 
-```text
-Connect to the server on TCP port 5010
-Send "Hello" over the connection
-Wait for one reply on the same connection
-Print the server's reply
-Close the connection
+```cpp
+auto server = connectTcp(serverIp, 5010);
+sendText(server, "Hello");
+string reply = readText(server);
+print(reply);
+close(server);
 ```
 
 ### UDP skeleton
 
 **Server**
 
-```text
-Bind a UDP socket to port 5013
-Receive one datagram and record its source IP and port
-Decode only the bytes received
-Print the client's message
-Send "Got it: " followed by the message to the recorded IP and port
-Close the socket
+```cpp
+auto socket = bindUdp(5013);
+auto [payload, clientAddress] = receiveDatagram(socket);
+string msg = decodeText(payload);
+print(msg);
+sendDatagram(socket, clientAddress, "Got it: " + msg);
+close(socket);
 ```
 
 **Client**
 
-```text
-Open a UDP socket on an available local port
-Send a "Hello" datagram to the server on port 5013
-Wait for a reply datagram on the same socket
-Decode and print only the bytes received
-Close the socket
+```cpp
+auto socket = openUdp();
+auto serverAddress = endpoint(serverIp, 5013);
+sendDatagram(socket, serverAddress, "Hello");
+auto [payload, from] = receiveDatagram(socket);
+print(decodeText(payload));
+close(socket);
 ```
 
 ## 5. TCP skeleton (memorise this)

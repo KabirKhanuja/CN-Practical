@@ -301,35 +301,36 @@ Without errors GBN and SR have the same efficiency. With errors SR is better bec
 
 **Sender**
 
-```text
-Read the frame count, window size, and optional frame to drop once
-Connect over TCP and set a 2-second reply timeout
-Set base and next to 0 and start with all frames unacknowledged
-WHILE base is below the frame count:
-    WHILE next < base + window size AND next < frame count:
-        Send FRAME next or skip it once if selected, then advance next
-    Wait for a reply
-    IF ACK k arrives: mark frame k as acknowledged
-    IF NAK k arrives: resend only frame k
-    IF the wait times out: resend unacknowledged frames from base up to next - 1
-    Move base past consecutive acknowledged frames
-Send END and close the connection
+```cpp
+auto [n, window, dropFrame] = readInputs();
+auto socket = connectTcp(receiverIp, 5003, /* receiveTimeoutMs */ 2000);
+vector<bool> acked(n, false);
+for (int base = 0, next = 0; base < n;) {
+    for (; next < n && next < base + window; ++next)
+        if (next == dropFrame) dropFrame = -1; else sendFrame(socket, next);
+    if (auto [kind, k] = readReply(socket); kind == ACK) acked[k] = true;
+    else if (kind == NAK) sendFrame(socket, k);
+    else for (int i : range(base, next)) if (!acked[i]) sendFrame(socket, i);
+    while (base < n && acked[base]) ++base;
+}
+sendText(socket, "END");
 ```
 
 **Receiver**
 
-```text
-Listen for the sender over TCP
-Set expected to 0, start with an empty buffer, and clear the NAK flag
-REPEAT:
-    Read a message and stop if it is END
-    Buffer frame k and send its individual ACK k
-    IF k equals expected:
-        Deliver consecutive buffered frames starting at expected
-        Move expected to the first missing frame and clear the NAK flag
-    ELSE IF the NAK flag is clear:
-        Send NAK expected and set the NAK flag
-Close the connection
+```cpp
+auto socket = acceptTcp(listenTcp(5003));
+int expected = 0;
+bool nakSent = false;
+set<int> buffered;
+for (string msg = readText(socket); msg != "END"; msg = readText(socket)) {
+    int k = frameNumber(msg);
+    buffered.insert(k); sendAck(socket, k);
+    if (k == expected) {
+        while (buffered.contains(expected)) deliver(expected++);
+        nakSent = false;
+    } else if (!nakSent) { sendNak(socket, expected); nakSent = true; }
+}
 ```
 
 ## 6. Solution

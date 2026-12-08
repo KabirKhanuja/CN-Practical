@@ -336,31 +336,35 @@ completely different. Same hash on both sides = perfect copy.
 
 **Server**
 
-```text
-Listen on TCP port 5012 and accept one client
-REPEAT:
-    Read the file name and stop if it is "exit"
-    Read the 64-bit file size and set remaining to that size
-    Open received_<name> for binary output
-    WHILE remaining is greater than 0:
-        Read up to 4096 bytes without reading past remaining
-        Write the bytes and subtract their count from remaining
-    Close the output file and send confirmation with the byte count
-Close the connection
+```cpp
+auto client = acceptTcp(listenTcp(5012));
+while (true) {
+    string name = readText(client);
+    if (name == "exit") break;
+    int64_t size = readInt64(client), remaining = size;
+    auto output = openBinaryWriter("received_" + name);
+    while (remaining > 0) {
+        auto bytes = readExactly(client, min(4096, remaining));
+        output.write(bytes); remaining -= bytes.size();
+    }
+    output.close(); sendText(client, "OK, got " + toText(size) + " bytes");
+}
 ```
 
 **Client**
 
-```text
-Connect to the server over TCP
-REPEAT:
-    Ask for a file path or "exit"
-    IF the input is "exit": send "exit" and stop
-    Open the file in binary mode
-    Send its base file name followed by its 64-bit size
-    Read and send the file bytes in chunks of up to 4096 bytes
-    Close the file and print the server's confirmation
-Close the connection
+```cpp
+auto server = connectTcp(serverIp, 5012);
+while (true) {
+    string path = readLine();
+    if (path == "exit") { sendText(server, "exit"); break; }
+    auto file = openBinaryReader(path);
+    sendText(server, baseName(path));
+    sendInt64(server, file.size());
+    while (auto bytes = file.readChunk(4096))
+        sendBytes(server, bytes);
+    print(readText(server));
+}
 ```
 
 ## 6. Solution

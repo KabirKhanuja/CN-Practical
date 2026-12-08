@@ -284,30 +284,32 @@ would give sin of 30 radians = -0.988, a classic mistake.
 
 **Server**
 
-```text
-Listen on TCP port 5011 and accept one client
-REPEAT:
-    Read the request and stop if it is "exit"
-    Split the request into space-separated parts
-    IF it has three parts: parse a and b and apply +, -, *, or / in a op b
-    ELSE: parse the angle in fn angle and convert degrees to radians
-          Apply sin, cos, or tan to the converted angle
-    IF calculation succeeds: send the result formatted to four decimal places
-    ELSE: send an invalid-input message
-Close the connection
+```cpp
+auto client = acceptTcp(listenTcp(5011));
+while (true) {
+    string request = readText(client);
+    if (request == "exit") break;
+    auto p = split(request);
+    try {
+        double result = (p.size() == 3)
+            ? arithmetic(p[1], number(p[0]), number(p[2]))  // +, -, *, /
+            : trig(p[0], radians(number(p[1])));            // sin, cos, tan
+        sendText(client, formatDecimal(result, 4));
+    } catch (InvalidExpression) { sendText(client, "Invalid input"); }
+}
 ```
 
 **Client**
 
-```text
-Connect to the server over TCP
-Display examples of arithmetic and trigonometry requests
-REPEAT:
-    Read one expression or "exit" from the keyboard
-    Send it to the server
-    IF it is "exit": stop the loop
-    Read and print the server's reply
-Close the connection
+```cpp
+auto server = connectTcp(serverIp, 5011);
+string request;
+while (readLine(request)) {
+    sendText(server, request);
+    if (request == "exit") break;
+    print(readText(server));
+}
+close(server);
 ```
 
 ## 6. Solution

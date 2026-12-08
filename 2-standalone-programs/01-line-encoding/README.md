@@ -287,19 +287,19 @@ N = bit rate. Manchester needs 2 signal changes per bit at worst, so its baud (s
 
 **LineEncoding**
 
-```text
-Read the bit string and use two half-bit levels per input bit
-Start NRZ-I and differential Manchester at -V, with the first AMI mark at +V
-FOR each input bit:
-    Unipolar NRZ: use +V for 1 and 0 V for 0 in both halves
-    Polar NRZ-L: use +V for 1 and -V for 0 in both halves
-    Polar RZ: use the polar level for the first half, then 0 V
-    NRZ-I: flip the current level on 1 and keep it on 0 for both halves
-    Bipolar AMI: use 0 V for 0 and alternate +V and -V for each 1
-    Manchester: use -V then +V for 1 and +V then -V for 0
-    Differential Manchester: flip at the start on 0 and keep the level on 1
-    For differential Manchester, always flip at mid-bit and carry that level forward
-Print the levels and draw the three-row waveform for each scheme
+```cpp
+int nrzi = -1, ami = -1, diffEnd = -1;
+for (int bit : readBits()) {
+    int polar = bit ? 1 : -1;
+    if (bit) { nrzi = -nrzi; ami = -ami; }
+    unipolar.add(bit, bit);
+    nrzL.add(polar, polar); rz.add(polar, 0);
+    nrzI.add(nrzi, nrzi);
+    bipolar.addSame(bit ? ami : 0);
+    manchester.add(-polar, polar);
+    diffEnd = bit ? -diffEnd : diffEnd; diffManchester.add(-diffEnd, diffEnd);
+}
+printLevelsAndWaveforms();
 ```
 
 ## 6. Solution

@@ -369,32 +369,36 @@ In the code:
 
 **Sender**
 
-```text
-Read one 7-bit ASCII character
-Reserve positions 1, 2, 4, and 8 in an 11-bit codeword
-Place the data bits in the other positions, least significant bit first
-FOR each reserved position p:
-    Count the 1s at positions where (position AND p) is nonzero, excluding p
-    Set parity bit p to count MOD 2 so the group has even parity
-Print the codeword in order from position 11 down to 1
-Read the optional error position and flip that bit if selected
-Connect to the receiver over TCP and send the resulting codeword
-Close the connection
+```cpp
+int ascii = readChar(), bit = 0;
+int h[12] = {};
+for (int pos : {3, 5, 6, 7, 9, 10, 11})
+    h[pos] = (ascii >> bit++) & 1;
+for (int p : {1, 2, 4, 8})
+    for (int pos = 1; pos <= 11; ++pos)
+        if (pos != p && (pos & p)) h[p] ^= h[pos];
+print(joinBits(h, 11, 1));  // positions 11 down to 1
+int flip = readInt();       // 0 skips the simulated error
+if (1 <= flip && flip <= 11) h[flip] ^= 1;
+auto socket = connectTcp(receiverIp, 5050);
+sendText(socket, joinBits(h, 11, 1));
 ```
 
 **Receiver**
 
-```text
-Listen for the sender over TCP and read the 11-bit codeword
-Number the incoming bits from 11 on the left to 1 on the right
-Set syndrome to 0
-FOR each parity position p in 1, 2, 4, and 8:
-    Count the 1s at positions where (position AND p) is nonzero
-    IF the count is odd: add p to syndrome
-IF syndrome points to a bit in the codeword: flip that bit
-Read the data bits from position 11 down to 1, skipping parity positions
-Convert the data bits to an ASCII character and print it
-Close the connection
+```cpp
+auto socket = acceptTcp(listenTcp(5050));
+auto h = indexBits(readText(socket), 11, 1);  // position 11 comes first
+int syndrome = 0, ascii = 0;
+for (int p : {1, 2, 4, 8}) {
+    int parity = 0;
+    for (int pos = 1; pos <= 11; ++pos)
+        if (pos & p) parity ^= h[pos];
+    if (parity) syndrome |= p;
+}
+if (1 <= syndrome && syndrome <= 11) h[syndrome] ^= 1;
+for (int pos : {11, 10, 9, 7, 6, 5, 3}) ascii = (ascii << 1) | h[pos];
+print(char(ascii));
 ```
 
 ## 6. The code
